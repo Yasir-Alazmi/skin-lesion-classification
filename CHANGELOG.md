@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (MLOps phase 0)
+- Hugging Face Space rebuilt as a Gradio app running the real 4-member ONNX ensemble on CPU (`app.py` now uses `serving.model`; no PyTorch). The old static page simulated predictions and showed the retracted 94.2% figure; it was removed. `scripts/deploy_space.py` deploys and checks Space parity (`results/space_parity.json`). ONNX files added to the HF model repo.
+- `resolve_weights` / `resolve_ensemble_dir` moved from `app.py` to `demo.py`.
+
 ### Added (2.1.0 candidate, not yet committed)
 - ConvNeXt-S ensemble (`src/ensemble.py`, `models/ensemble/ensemble_config.json`): 384/448 px, flip TTA, log-prob average, per-class bias tuned on validation. Test (second look, fixed configuration): accuracy 0.837, macro-F1 0.786, balanced accuracy 0.819, melanoma sensitivity 0.720, versus ViT-B/16 0.806 / 0.710 / 0.712 / 0.673.
 - `kaggle/r1`, `kaggle/r2`: Kaggle training scripts; `scripts/final_eval_r2.py` (single-use final evaluation); `tests/test_ensemble.py`.
