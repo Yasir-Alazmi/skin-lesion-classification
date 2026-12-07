@@ -77,3 +77,6 @@ models/ensemble/*.pt
 
 # ONNX exports (large, produced by scripts/export_onnx.py)
 *.onnx
+
+# 8-bit browser copies (scripts/quantize_int8.py)
+models/ensemble/int8/

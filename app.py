@@ -1,121 +1,116 @@
 """
-app.py -- Gradio research demo for the ConvNeXt-S ensemble skin-lesion classifier
-================================================================================
-Runs the real models (no simulated outputs) on an uploaded dermoscopic image: hair removal ->
-resize (384 / 448) -> ImageNet norm -> flip TTA -> log-prob average + class bias.
-Shows the top-3 class probabilities of the 7 HAM10000 classes.
+app.py -- Gradio research demo (Hugging Face Space) for the ConvNeXt-S ensemble
+===============================================================================
+Runs the real models with ONNX Runtime on CPU (no PyTorch): hair removal -> resize 384/448 ->
+ImageNet normalisation -> 4-view flip TTA -> mean log-probability + class bias (``serving.model``,
+the same code as the FastAPI service). Shows the probabilities of the 7 HAM10000 classes.
 
-Ensemble weights resolution (first that works):
-  1. ``ENSEMBLE_DIR`` environment variable (directory with ensemble_config.json + .pt files),
-  2. the repo directory ``models/ensemble/``,
-  3. Hugging Face Hub: ``ENSEMBLE_REPO`` (default ``Yasir-Alazmi/skin-lesion-convnext-ensemble``).
-The older single ViT-B/16 path (``resolve_weights``, used by ``demo.py --weights``) is kept.
+Ensemble files (first that works): ``ENSEMBLE_DIR``; ``models/ensemble/`` if it holds the config
+and ``.onnx`` files; else the Hugging Face model repo ``ENSEMBLE_REPO``.
 
-Run locally:  python app.py        Deploy: see "Hugging Face Space" in README.md (not deployed).
+Run locally:  python app.py        Deploy:  python scripts/deploy_space.py
 RESEARCH DEMO ONLY -- not a medical device, not clinically validated.
 """
 
 from __future__ import annotations
 
+import json
 import os
-import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
+from serving.model import load_onnx_ensemble
+from serving.preprocess import CLASS_NAMES
 
-from src.config import VIT_CKPT  # noqa: E402
-from src.ensemble import DEFAULT_DIR, load_ensemble  # noqa: E402
-from src.inference import load_model, predict_probs, top_k  # noqa: E402
-
+ROOT = Path(__file__).parent
 ENSEMBLE_REPO = os.environ.get("ENSEMBLE_REPO", "Yasir-Alazmi/skin-lesion-convnext-ensemble")
-SAMPLES_DIR = Path(__file__).parent / "data" / "samples"
-EXAMPLES = ["nv", "mel", "bkl", "bcc", "akiec", "vasc", "df"]
+GITHUB = "https://github.com/Yasir-Alazmi/skin-lesion-classification"
+SAMPLES = [ROOT / "data" / "samples" / f"sample_{c}.jpg" for c in CLASS_NAMES]
+NAMES = {
+    "nv": "Melanocytic nevus",
+    "mel": "Melanoma",
+    "bkl": "Benign keratosis",
+    "bcc": "Basal cell carcinoma",
+    "akiec": "Actinic keratosis / intraepithelial carcinoma",
+    "vasc": "Vascular lesion",
+    "df": "Dermatofibroma",
+}
 
-DISCLAIMER = (
-    "**Research demo, not a medical device.** This model was trained on HAM10000 only and "
-    "has not been clinically validated. On held-out data it detects about 72% of melanomas, "
-    "so roughly one in four is missed and a wrong or reassuring answer is likely. Never use it to make or delay a medical "
-    "decision; see a clinician for any skin concern."
-)
+_M = json.loads((ROOT / "results" / "final_r2_metrics.json").read_text(encoding="utf-8"))
+_BA_LO, _BA_HI = _M["ci95"]["bal_acc"]
+_MS_LO, _MS_HI = _M["ci95"]["mel_sens"]
+# 1,503 = test rows in results/splits.csv (checked by tests/test_app.py; the Space does not ship it).
+RESULTS_TEXT = f"""
+**Research demo, not a medical device.** Trained on HAM10000 only and not clinically validated.
+Never use it to make or delay a medical decision; see a clinician for any skin concern.
 
-_MODEL = None
+Reported results on 1,503 lesion-grouped HAM10000 test images (5-member ensemble):
+balanced accuracy **{_M['ensemble_biased']['bal_acc']:.3f}** [95% CI {_BA_LO:.3f}-{_BA_HI:.3f}],
+melanoma sensitivity **{_M['ensemble_biased']['mel_sens']:.2f}** [{_MS_LO:.2f}-{_MS_HI:.2f}]
+(about one melanoma in four is missed). Single ViT-B/16 baseline: balanced accuracy
+{_M['baseline_vit224']['bal_acc']:.3f}. This demo runs 4 of those 5 members (the fifth model's
+weights were not kept); the 4-member ensemble's own test score was not measured.
+
+Earlier versions of this project reported 94.2% accuracy; that figure was retracted because it
+could not be reproduced. Code and details: [GitHub]({GITHUB}) ·
+[model card](https://huggingface.co/{ENSEMBLE_REPO}).
+"""
+
 _ENSEMBLE = None
 
 
-def resolve_weights() -> str:
-    """Path to the ViT-B/16 weights file: ``MODEL_PATH`` if set, else the local checkpoint.
-
-    The v2.0 ViT-B/16 weights are not published on the Hugging Face Hub.
-    """
-    return os.environ.get("MODEL_PATH") or VIT_CKPT
-
-
-def resolve_ensemble_dir() -> str:
-    """Directory holding ``ensemble_config.json`` and the member weights."""
+def ensemble_dir() -> str:
     env = os.environ.get("ENSEMBLE_DIR")
     if env:
         return env
-    if (DEFAULT_DIR / "ensemble_config.json").is_file() and any(DEFAULT_DIR.glob("*.pt")):
-        return str(DEFAULT_DIR)
-    from huggingface_hub import hf_hub_download, list_repo_files
+    local = ROOT / "models" / "ensemble"
+    if (local / "ensemble_config.json").is_file() and any(local.glob("*.onnx")):
+        return str(local)
+    from huggingface_hub import snapshot_download
 
-    files = list_repo_files(ENSEMBLE_REPO)
-    local = [hf_hub_download(repo_id=ENSEMBLE_REPO, filename=f) for f in files if f.endswith((".pt", ".json"))]
-    return str(Path(local[0]).parent)
+    return snapshot_download(ENSEMBLE_REPO, allow_patterns=["*.onnx", "ensemble_config.json"])
 
 
 def get_ensemble():
     global _ENSEMBLE
     if _ENSEMBLE is None:
-        _ENSEMBLE = load_ensemble(resolve_ensemble_dir())
+        _ENSEMBLE = load_onnx_ensemble(ensemble_dir())
     return _ENSEMBLE
 
 
-def get_model():
-    global _MODEL
-    if _MODEL is None:
-        _MODEL = load_model(resolve_weights())
-    return _MODEL
-
-
 def classify(image: np.ndarray | None) -> dict[str, float]:
-    """Gradio callback: RGB array -> {"Class name (code)": probability} for all classes."""
+    """Gradio callback: RGB array -> {"Class name (code)": probability} for all 7 classes."""
     if image is None:
         raise ValueError("Please upload or select a dermoscopic image.")
     probs = get_ensemble().predict_probs(image)
-    full = {f"{t['name']} ({t['code']})": t["prob"] for t in top_k(probs, k=len(probs))}
-    return full
+    return {f"{NAMES[c]} ({c})": float(p) for c, p in zip(CLASS_NAMES, probs)}
 
 
 def build_demo():
     import gradio as gr
 
-    examples = [str(SAMPLES_DIR / f"sample_{c}.jpg") for c in EXAMPLES]
-    examples = [p for p in examples if os.path.exists(p)]
-    with gr.Blocks(title="Skin Lesion Classifier (research demo)") as demo:
+    with gr.Blocks(title="Skin lesion classifier (research demo)") as demo:
         gr.Markdown("# Skin lesion classifier: ConvNeXt-S ensemble on HAM10000")
-        gr.Markdown(DISCLAIMER)
+        gr.Markdown(RESULTS_TEXT)
         with gr.Row():
             inp = gr.Image(type="numpy", label="Dermoscopic image", image_mode="RGB")
-            out = gr.Label(num_top_classes=3, label="Top-3 class probabilities")
+            out = gr.Label(num_top_classes=7, label="Class probabilities")
         btn = gr.Button("Classify", variant="primary")
-        btn.click(classify, inputs=inp, outputs=out)
-        if examples:
-            gr.Examples(
-                examples=examples, inputs=inp, outputs=out, fn=classify, cache_examples=False
-            )
+        btn.click(classify, inputs=inp, outputs=out, api_name="classify")
+        gr.Examples([str(p) for p in SAMPLES if p.is_file()], inputs=inp)
         gr.Markdown(
-            "Pipeline: hair removal (Black-Hat + TELEA) -> resize 384/448 -> ImageNet normalisation -> "
-            "4 ConvNeXt-S models with flip TTA -> log-prob average + class bias. Reported test results "
-            "(lesion-grouped split, 5-member ensemble): balanced accuracy 0.82, macro-F1 0.79, accuracy "
-            "0.84. This demo runs a 4-member subset whose own score was not measured."
+            "Pipeline: hair removal (black-hat + Telea inpainting) -> resize 384/448 -> ImageNet "
+            "normalisation -> 4 ConvNeXt-S models x 4 flip views (ONNX Runtime, CPU) -> mean "
+            "log-probability + per-class bias. Each image needs 16 forward passes, so expect a wait "
+            "on the free CPU. "
+            "Sample images: HAM10000 (CC BY-NC 4.0)."
         )
     return demo
 
 
 if __name__ == "__main__":
+    get_ensemble()  # load (and download) the models before the first request
     build_demo().launch(
         server_name=os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1"),
         server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")),
