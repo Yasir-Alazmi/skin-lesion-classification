@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed (MLOps phase 0)
-- Hugging Face Space rebuilt as a Gradio app running the real 4-member ONNX ensemble on CPU (`app.py` now uses `serving.model`; no PyTorch). The old static page simulated predictions and showed the retracted 94.2% figure; it was removed. `scripts/deploy_space.py` deploys and checks Space parity (`results/space_parity.json`). ONNX files added to the HF model repo.
-- `resolve_weights` / `resolve_ensemble_dir` moved from `app.py` to `demo.py`.
+- Hugging Face Space rebuilt as a static page (`space/index.html`) that runs the 4-member ensemble in the browser (onnxruntime-web + opencv.js, 8-bit weights). The old static page simulated predictions and showed the retracted 94.2% figure; it was removed. Free accounts no longer get CPU for Gradio Spaces.
+- `scripts/quantize_int8.py` (8-bit members, `results/int8_parity.json`), `scripts/deploy_space.py` (deploy, `--check` writes `results/space_parity.json`).
+- `app.py` is now a local Gradio demo on the ONNX ensemble (no PyTorch); `resolve_weights` / `resolve_ensemble_dir` moved to `demo.py`.
 
 ### Added (2.1.0 candidate, not yet committed)
 - ConvNeXt-S ensemble (`src/ensemble.py`, `models/ensemble/ensemble_config.json`): 384/448 px, flip TTA, log-prob average, per-class bias tuned on validation. Test (second look, fixed configuration): accuracy 0.837, macro-F1 0.786, balanced accuracy 0.819, melanoma sensitivity 0.720, versus ViT-B/16 0.806 / 0.710 / 0.712 / 0.673.

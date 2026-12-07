@@ -53,3 +53,11 @@ def test_space_card_and_app_text_use_committed_numbers():
         assert "not a medical device" in text.lower()
         assert "auc" not in text.lower()
         assert "94.2" not in text or "retracted" in text.lower()
+
+
+def test_static_page_shows_the_true_test_count_and_no_auc():
+    n_test = int((pd.read_csv(ROOT / "results" / "splits.csv").split == "test").sum())
+    page = (ROOT / "space" / "index.html").read_text(encoding="utf-8")
+    assert f"{n_test:,} lesion-grouped" in page
+    assert "not a medical device" in page.lower()
+    assert "auc" not in page.lower()
