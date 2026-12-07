@@ -77,6 +77,40 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v --tb=short
 
+  docker:
+    name: Docker image (stub models)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Make stub ensemble (random tiny ONNX models, no real weights)
+        run: |
+          pip install "onnx>=1.15" numpy
+          python scripts/make_stub_ensemble.py stub
+
+      - name: Build image without downloading the real models
+        run: docker build --build-arg MODEL_SOURCE=none -t skin-lesion:ci .
+
+      - name: Run container and call /health and /predict
+        run: |
+          docker run -d --name sl -p 8080:8080 -v "$PWD/stub:/app/models:ro" skin-lesion:ci
+          for i in $(seq 30); do curl -sf localhost:8080/health && break; sleep 2; done
+          curl -sf localhost:8080/health
+          curl -sf -F file=@data/samples/sample_mel.jpg localhost:8080/predict | tee out.json
+          python -c "import json; d=json.load(open('out.json')); assert d['prediction'] in ['nv','mel','bkl','bcc','akiec','vasc','df'], d"
+          docker image ls skin-lesion:ci
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs sl
+
   validate-structure:
     name: Validate Repository Structure
     runs-on: ubuntu-latest
