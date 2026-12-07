@@ -106,19 +106,33 @@ Validation-only results of the two sweeps ([`kaggle/r1`](kaggle/r1/train.py), [`
 
 ## Demo
 
-`app.py` is a Gradio app that runs the 4-model ConvNeXt-S ensemble in `models/ensemble/` (hair removal, 384/448 px resize, ImageNet normalisation, flip TTA, class bias; same preprocessing as training) and shows the top-3 class probabilities, with example images from `data/samples/`. On a CPU one image takes roughly 10 seconds (measured at 1.8 s per member at 384 px). The ensemble weights (about 190 MB each) are not stored in git; `models/ensemble/ensemble_config.json` describes them. The v2.0 single-model path remains available via `python demo.py --weights ... `.
+Live: [Hugging Face Space `Yasir-Alazmi/tashkhees-skin-lesion`](https://huggingface.co/spaces/Yasir-Alazmi/tashkhees-skin-lesion). It is a static page (`space/index.html`) that runs the 4-member ensemble **in the visitor's browser** with onnxruntime-web and opencv.js, using copies of the models with most weights stored in 8 bits (about 57 MB each; first use downloads them). Hugging Face no longer gives free accounts CPU for Gradio Spaces, so the demo does not use a server. The page mirrors `serving/preprocess.py` and `serving/model.py` step by step and reads every number it shows from committed results files.
+
+Three variants, three different claims:
+
+| Variant | Where | What is known |
+|---|---|---|
+| 5 members, full precision | evaluation only | test results above (`results/final_r2_metrics.json`) |
+| 4 members, full precision | `serving/`, `app.py` | not scored on the test set (the 5th member's weights were not kept) |
+| 4 members, 8-bit | the Space | agreement with the 4-member full-precision ensemble on validation images: `results/int8_parity.json` |
+
+`results/space_parity.json` records the deployed page's probabilities against the Python 8-bit ensemble on the 7 sample images.
 
 ```bash
-pip install -r requirements.txt
-python app.py                                  # http://127.0.0.1:7860
-python demo.py --image data/samples/sample_mel.jpg   # command-line version
+python scripts/quantize_int8.py --images <HAM10000 image folder>   # 8-bit members + results/int8_parity.json
+HF_TOKEN=... python scripts/deploy_space.py                        # replace the Space contents
+python scripts/deploy_space.py --check                             # headless Chromium vs Python -> results/space_parity.json
 ```
 
-Ensemble weights: `ENSEMBLE_DIR` if set, otherwise `models/ensemble/`, otherwise downloaded from the Hugging Face model repo [`Yasir-Alazmi/skin-lesion-convnext-ensemble`](https://huggingface.co/Yasir-Alazmi/skin-lesion-convnext-ensemble) (`ENSEMBLE_REPO` overrides). That repo holds the **4-member** version; the reported 0.819 is the 5-member ensemble. The v2.0 ViT-B/16 weights are not published; `demo.py --weights` takes a local checkpoint. Checkpoints are not stored in git.
+`app.py` is a local Gradio demo on the full-precision ONNX ensemble (`serving.model`, no PyTorch):
 
-### Hugging Face Space
+```bash
+pip install -r serving/requirements.txt gradio huggingface_hub
+python app.py                                        # http://127.0.0.1:7860
+python demo.py --image data/samples/sample_mel.jpg   # command-line version (PyTorch, .pt weights)
+```
 
-Not deployed. To deploy one, create a Gradio Space with its own README front-matter (`sdk: gradio`, `app_file: app.py`) and push `app.py`, `src/`, `data/samples/` and `requirements.txt`; the app downloads the ensemble weights from the model repo above on first start.
+Ensemble files: `ENSEMBLE_DIR` if set, otherwise `models/ensemble/` (config + `.onnx`), otherwise downloaded from the Hugging Face model repo [`Yasir-Alazmi/skin-lesion-convnext-ensemble`](https://huggingface.co/Yasir-Alazmi/skin-lesion-convnext-ensemble) (`ENSEMBLE_REPO` overrides), which holds both `.pt` and `.onnx` files. The v2.0 ViT-B/16 weights are not published; `demo.py --weights` takes a local checkpoint.
 
 ## Serving with ONNX Runtime
 
@@ -168,7 +182,8 @@ Training uses focal loss (gamma 2), AdamW (lr 1e-4), a frozen backbone for the f
 ## Project structure
 
 ```
-app.py, demo.py        Gradio demo and CLI (real model inference)
+app.py, demo.py        local Gradio demo (ONNX) and CLI (real model inference)
+space/                 static Hugging Face Space (in-browser inference)
 src/                   config, split, dataset, preprocess, models, loss, train, evaluate, visualize, inference, ensemble
 serving/               ONNX Runtime + FastAPI server (GET /health, /info, POST /predict)
 scripts/               train_all.ps1, train_status.ps1, report.py, export_weights.py, final_eval_r2.py,

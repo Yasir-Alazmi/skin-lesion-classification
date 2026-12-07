@@ -1,0 +1,68 @@
+{
+ "date": "2026-12-08",
+ "url": "https://yasir-alazmi-tashkhees-skin-lesion.static.hf.space/index.html",
+ "cross_origin_isolated": true,
+ "python_reference": {
+  "opencv": "4.11.0",
+  "onnxruntime": "1.32.0"
+ },
+ "page_libs": {
+  "opencv.js": "4.10.0",
+  "onnxruntime-web": "1.22.0"
+ },
+ "tolerance": 0.02,
+ "within_tolerance_vs_python_int8": "7/7",
+ "top_class_equal_to_fp32_serving": "7/7",
+ "note": "page_seconds: one headless-Chromium run on the developer machine, first image includes model download",
+ "rows": [
+  {
+   "image": "sample_nv.jpg",
+   "page_top": "nv",
+   "fp32_top": "nv",
+   "max_abs_diff_vs_python_int8": 0.0001,
+   "page_seconds": 26.2
+  },
+  {
+   "image": "sample_mel.jpg",
+   "page_top": "mel",
+   "fp32_top": "mel",
+   "max_abs_diff_vs_python_int8": 0.0002,
+   "page_seconds": 21.0
+  },
+  {
+   "image": "sample_bkl.jpg",
+   "page_top": "bkl",
+   "fp32_top": "bkl",
+   "max_abs_diff_vs_python_int8": 0.0002,
+   "page_seconds": 22.7
+  },
+  {
+   "image": "sample_bcc.jpg",
+   "page_top": "akiec",
+   "fp32_top": "akiec",
+   "max_abs_diff_vs_python_int8": 0.003,
+   "page_seconds": 23.1
+  },
+  {
+   "image": "sample_akiec.jpg",
+   "page_top": "akiec",
+   "fp32_top": "akiec",
+   "max_abs_diff_vs_python_int8": 0.0,
+   "page_seconds": 23.1
+  },
+  {
+   "image": "sample_vasc.jpg",
+   "page_top": "vasc",
+   "fp32_top": "vasc",
+   "max_abs_diff_vs_python_int8": 0.0,
+   "page_seconds": 23.8
+  },
+  {
+   "image": "sample_df.jpg",
+   "page_top": "nv",
+   "fp32_top": "nv",
+   "max_abs_diff_vs_python_int8": 0.0008,
+   "page_seconds": 23.3
+  }
+ ]
+}
