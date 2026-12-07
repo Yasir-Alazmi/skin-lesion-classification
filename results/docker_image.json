@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-08",
+ "what": "Docker image of serving/ with the 4-member fp32 ONNX ensemble (docker build -t skin-lesion .)",
+ "machine": "developer PC, Docker Desktop 29.1.3, no CPU/memory limit on the container",
+ "image_compressed_mb": 896,
+ "layers_mb": {"python_deps": 326, "onnx_models": 815},
+ "memory_after_model_load_mib": 1000,
+ "memory_peak_during_predict_mib": 2608,
+ "predict_latency_ms": {"first_request": 9580, "warm": 5022},
+ "sample": "data/samples/sample_mel.jpg -> mel 0.9806"
+}

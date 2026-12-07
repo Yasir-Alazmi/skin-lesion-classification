@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (MLOps phase 1)
+- `Dockerfile` + `.dockerignore`: torch-free service image; the build downloads the 4 ONNX members from the HF model repo (`MODEL_SOURCE=none` skips it). Measurements in `results/docker_image.json`.
+- `serving/app.py`: one inference at a time per process (lock); model loading guarded separately so `/health` never waits behind a prediction.
+- `scripts/make_stub_ensemble.py` and a CI job that builds the image, mounts the stub models and calls `/health` and `/predict`.
+- `serving/requirements.txt` pinned.
+
 ### Changed (MLOps phase 0)
 - Hugging Face Space rebuilt as a static page (`space/index.html`) that runs the 4-member ensemble in the browser (onnxruntime-web + opencv.js, 8-bit weights). The old static page simulated predictions and showed the retracted 94.2% figure; it was removed. Free accounts no longer get CPU for Gradio Spaces.
 - `scripts/quantize_int8.py` (8-bit members, `results/int8_parity.json`), `scripts/deploy_space.py` (deploy, `--check` writes `results/space_parity.json`).
