@@ -9,6 +9,7 @@ Research demo only: not a medical device and not clinically validated.
 from __future__ import annotations
 
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -33,12 +34,16 @@ def decode_image(data: bytes) -> np.ndarray:
 def create_app(model: OnnxEnsemble | None = None, model_dir: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="Skin lesion classifier (research demo)", version="2.1.0")
     state: dict[str, OnnxEnsemble | None] = {"model": model}
+    # Separate locks: /health must not wait behind a running inference.
+    load_lock, infer_lock = threading.Lock(), threading.Lock()
 
     def get_model() -> OnnxEnsemble:
         if state["model"] is None:
-            directory = model_dir or os.environ.get("MODEL_DIR", "models/ensemble")
-            threads = os.environ.get("ORT_THREADS")
-            state["model"] = load_onnx_ensemble(directory, int(threads) if threads else None)
+            with load_lock:
+                if state["model"] is None:
+                    directory = model_dir or os.environ.get("MODEL_DIR", "models/ensemble")
+                    threads = os.environ.get("ORT_THREADS")
+                    state["model"] = load_onnx_ensemble(directory, int(threads) if threads else None)
         return state["model"]
 
     @app.get("/health")
@@ -66,8 +71,11 @@ def create_app(model: OnnxEnsemble | None = None, model_dir: str | Path | None =
             image = decode_image(data)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        t0 = time.perf_counter()
-        probs = get_model().predict_probs(image)
+        model = get_model()
+        # shortcut: one inference at a time per process (peak ~2.5 GiB, results/docker_image.json); scale with replicas.
+        with infer_lock:
+            t0 = time.perf_counter()
+            probs = model.predict_probs(image)
         latency_ms = (time.perf_counter() - t0) * 1000.0
         order = np.argsort(probs)[::-1]
         return {

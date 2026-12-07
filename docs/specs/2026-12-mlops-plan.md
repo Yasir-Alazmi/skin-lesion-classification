@@ -90,14 +90,16 @@ probability difference 0.09). onnxruntime-web 1.22 (WASM, 12 threads, cross-orig
 
 ### Phase 1: Docker
 
-- `Dockerfile` (python:3.10-slim to match CI, pinned `serving/requirements.txt`), `.dockerignore`.
-  Build arg `MODEL_SOURCE=hf|local`: `hf` downloads the served ensemble from the model repo at build
-  time; `local` copies a directory (CI uses the stub ensemble from `scripts/make_stub_ensemble.py`).
-- `serving/app.py`: one lock around model load and inference so a burst of requests cannot multiply
-  memory.
+- `Dockerfile` (python:3.12-slim, the Python version the pinned `serving/requirements.txt` was tested
+  on; CI's unit-test job stays on 3.10), `.dockerignore` (allowlist: `serving/` only).
+  Build arg `MODEL_SOURCE=hf|none`: `hf` downloads the served ensemble from the model repo at build
+  time; `none` builds without models, and CI mounts the stub ensemble from
+  `scripts/make_stub_ensemble.py` (pure `onnx`, no torch) at `/app/models`.
+- `serving/app.py`: an inference lock (one prediction at a time per process) and a separate
+  double-checked load lock, so `/health` never waits behind a running prediction.
 - Done when: CI builds the stub image, the container answers `/health` 200 and `/predict` on
   `sample_mel.jpg` returns one of the 7 classes; the real image size and peak memory are measured
-  locally and written to README.
+  locally (`results/docker_image.json`) and written to README.
 
 ### Phase 2: MLflow
 

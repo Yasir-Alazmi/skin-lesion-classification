@@ -1,6 +1,7 @@
-fastapi>=0.110
-uvicorn[standard]>=0.29
-python-multipart>=0.0.9
-onnxruntime>=1.18
-numpy>=1.24
-opencv-python-headless>=4.8
+# Pinned to the versions tested with the service (Python 3.12); the Docker image installs these.
+fastapi==0.162.2
+uvicorn==0.54.0
+python-multipart==0.0.33
+onnxruntime==1.32.0
+numpy==2.5.5
+opencv-python-headless==4.11.0.86
