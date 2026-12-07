@@ -28,8 +28,8 @@ On 1,503 lesion-grouped HAM10000 test images, the 5-member full-precision ensemb
 accuracy **0.819** [95% CI 0.783-0.852] and melanoma sensitivity **0.72** [0.64-0.80], so about one
 melanoma in four is missed. A single ViT-B/16 baseline reached 0.712.
 
-This page runs 4 of those 5 members (the fifth model's weights were not kept), with 8-bit weights so
-they fit in a browser. The 4-member ensemble's own test score was not measured. How closely the 8-bit
+This page runs 4 of those 5 members (the fifth model's weights were not kept), with most weights stored in 8 bits
+so they fit in a browser. The 4-member ensemble's own test score was not measured. How closely the 8-bit
 version agrees with full precision is in `results/int8_parity.json`.
 
 Earlier versions of this project reported 94.2% accuracy. That figure was retracted because it could

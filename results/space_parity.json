@@ -20,49 +20,49 @@
    "page_top": "nv",
    "fp32_top": "nv",
    "max_abs_diff_vs_python_int8": 0.0001,
-   "page_seconds": 33.5
+   "page_seconds": 26.2
   },
   {
    "image": "sample_mel.jpg",
    "page_top": "mel",
    "fp32_top": "mel",
    "max_abs_diff_vs_python_int8": 0.0002,
-   "page_seconds": 31.1
+   "page_seconds": 21.0
   },
   {
    "image": "sample_bkl.jpg",
    "page_top": "bkl",
    "fp32_top": "bkl",
    "max_abs_diff_vs_python_int8": 0.0002,
-   "page_seconds": 28.0
+   "page_seconds": 22.7
   },
   {
    "image": "sample_bcc.jpg",
    "page_top": "akiec",
    "fp32_top": "akiec",
    "max_abs_diff_vs_python_int8": 0.003,
-   "page_seconds": 29.3
+   "page_seconds": 23.1
   },
   {
    "image": "sample_akiec.jpg",
    "page_top": "akiec",
    "fp32_top": "akiec",
    "max_abs_diff_vs_python_int8": 0.0,
-   "page_seconds": 29.5
+   "page_seconds": 23.1
   },
   {
    "image": "sample_vasc.jpg",
    "page_top": "vasc",
    "fp32_top": "vasc",
    "max_abs_diff_vs_python_int8": 0.0,
-   "page_seconds": 27.9
+   "page_seconds": 23.8
   },
   {
    "image": "sample_df.jpg",
    "page_top": "nv",
    "fp32_top": "nv",
    "max_abs_diff_vs_python_int8": 0.0008,
-   "page_seconds": 28.5
+   "page_seconds": 23.3
   }
  ]
 }

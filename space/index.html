@@ -62,8 +62,8 @@
     Sample images: HAM10000 (CC BY-NC 4.0).</p>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js" integrity="sha384-viYmIzsXdPb1ErOTdWrs+j0B4FjltSSGeHvt08cedBpoO5xvp3qMRSo05NZTuuzh" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js" integrity="sha384-XsTfGA62I8LzqS3D7IcgiSOCrJuECWLcg4s1M0AnrkDCcJ8lXX+j+qdg+o6t7KZa" crossorigin="anonymous"></script>
 <script>
 const CLASSES = ["nv", "mel", "bkl", "bcc", "akiec", "vasc", "df"];
 const NAMES = { nv: "Melanocytic nevus", mel: "Melanoma", bkl: "Benign keratosis", bcc: "Basal cell carcinoma",
@@ -218,8 +218,8 @@ $("run").onclick = () => classifyCurrent().catch(() => {});
       <strong>${f3(e.bal_acc)}</strong> [95% CI ${f3(ci.bal_acc[0])}–${f3(ci.bal_acc[1])}], melanoma sensitivity
       <strong>${f2(e.mel_sens)}</strong> [${f2(ci.mel_sens[0])}–${f2(ci.mel_sens[1])}], so about one melanoma in four is
       missed. Single ViT-B/16 baseline: balanced accuracy ${f3(m.baseline_vit224.bal_acc)}.</p>
-    <p>This page runs 4 of those 5 members (the fifth model's weights were not kept), compressed to 8-bit weights so they
-      fit in a browser. The 4-member ensemble's own test score was not measured. On ${q.images} validation images the
+    <p>This page runs 4 of those 5 members (the fifth model's weights were not kept), with most weights stored in 8 bits so
+      they fit in a browser. The 4-member ensemble's own test score was not measured. On ${q.images} validation images the
       8-bit ensemble gave the same top class as the full-precision 4-member ensemble for ${q.top1_agreement} (largest
       probability difference ${q.max_abs_prob_diff}); that is agreement, not an accuracy figure.</p>
     <p>Earlier versions of this project reported 94.2% accuracy; that figure was retracted because it could not be

@@ -106,14 +106,14 @@ Validation-only results of the two sweeps ([`kaggle/r1`](kaggle/r1/train.py), [`
 
 ## Demo
 
-Live: [Hugging Face Space `Yasir-Alazmi/tashkhees-skin-lesion`](https://huggingface.co/spaces/Yasir-Alazmi/tashkhees-skin-lesion). It is a static page (`space/index.html`) that runs the 4-member ensemble **in the visitor's browser** with onnxruntime-web and opencv.js, using 8-bit copies of the models (about 57 MB each; first use downloads them). Hugging Face no longer gives free accounts CPU for Gradio Spaces, so the demo does not use a server. The page mirrors `serving/preprocess.py` and `serving/model.py` step by step and reads every number it shows from committed results files.
+Live: [Hugging Face Space `Yasir-Alazmi/tashkhees-skin-lesion`](https://huggingface.co/spaces/Yasir-Alazmi/tashkhees-skin-lesion). It is a static page (`space/index.html`) that runs the 4-member ensemble **in the visitor's browser** with onnxruntime-web and opencv.js, using copies of the models with most weights stored in 8 bits (about 57 MB each; first use downloads them). Hugging Face no longer gives free accounts CPU for Gradio Spaces, so the demo does not use a server. The page mirrors `serving/preprocess.py` and `serving/model.py` step by step and reads every number it shows from committed results files.
 
 Three variants, three different claims:
 
 | Variant | Where | What is known |
 |---|---|---|
 | 5 members, full precision | evaluation only | test results above (`results/final_r2_metrics.json`) |
-| 4 members, full precision | `serving/`, `app.py`, Docker | not scored on the test set (the 5th member's weights were not kept) |
+| 4 members, full precision | `serving/`, `app.py` | not scored on the test set (the 5th member's weights were not kept) |
 | 4 members, 8-bit | the Space | agreement with the 4-member full-precision ensemble on validation images: `results/int8_parity.json` |
 
 `results/space_parity.json` records the deployed page's probabilities against the Python 8-bit ensemble on the 7 sample images.
