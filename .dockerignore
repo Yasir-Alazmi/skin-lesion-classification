@@ -1,0 +1,4 @@
+# Only serving/ is copied into the image; keep data, models and outputs out of the build context.
+*
+!serving/
+serving/__pycache__/

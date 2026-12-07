@@ -152,3 +152,44 @@ def test_export_script_runs_on_installed_torch(tmp_path):
 def test_health_reports_missing_model(tmp_path):
     client = TestClient(create_app(model_dir=tmp_path))
     assert client.get("/health").status_code == 503
+
+
+def test_predict_runs_one_inference_at_a_time():
+    """Parallel requests must not run the heavy model at the same time (memory would multiply)."""
+    import threading
+    import time
+
+    class Slow:
+        active = peak = 0
+        lock = threading.Lock()
+
+        def predict_probs(self, image):
+            with self.lock:
+                Slow.active += 1
+                Slow.peak = max(Slow.peak, Slow.active)
+            time.sleep(0.2)
+            with self.lock:
+                Slow.active -= 1
+            return np.full(len(CLASS_NAMES), 1 / len(CLASS_NAMES))
+
+    client = TestClient(create_app(model=Slow()))
+    data = SAMPLE.read_bytes()
+    threads = [threading.Thread(target=lambda: client.post("/predict", files={"file": ("x.jpg", data)}))
+               for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert Slow.peak == 1
+
+
+def test_stub_ensemble_for_ci_loads_and_predicts(tmp_path):
+    import importlib.util
+
+    pytest.importorskip("onnx")
+    spec = importlib.util.spec_from_file_location("stub", ROOT / "scripts" / "make_stub_ensemble.py")
+    stub = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stub)
+    stub.main(tmp_path)
+    probs = load_onnx_ensemble(tmp_path).predict_probs(_sample_rgb())
+    assert probs.shape == (len(CLASS_NAMES),) and abs(probs.sum() - 1.0) < 1e-9

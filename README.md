@@ -16,12 +16,20 @@ Melanoma sensitivity 0.72: about 1 in 4 is still missed.
 
 ## Run the API
 
+With Docker (the build downloads the four ONNX members from the Hugging Face model repo):
+
 ```bash
-pip install -r requirements.txt -r serving/requirements.txt onnx
-huggingface-cli download Yasir-Alazmi/skin-lesion-convnext-ensemble --local-dir models/ensemble
-python scripts/export_onnx.py --model-dir models/ensemble    # ONNX files must be exported first
-MODEL_DIR=models/ensemble uvicorn serving.app:app --port 8080
+docker build -t skin-lesion .
+docker run -p 8080:8080 skin-lesion
 curl -F file=@data/samples/sample_mel.jpg http://127.0.0.1:8080/predict
+```
+
+Without Docker (Python 3.12, as in the image; the pins need Python 3.11 or newer):
+
+```bash
+pip install -r serving/requirements.txt huggingface_hub
+huggingface-cli download Yasir-Alazmi/skin-lesion-convnext-ensemble --include "*.onnx" "ensemble_config.json" --local-dir models/ensemble
+MODEL_DIR=models/ensemble uvicorn serving.app:app --port 8080
 ```
 
 This serves the **4-member** ensemble with ONNX Runtime (about 3.7 s per image on a laptop CPU, see [ONNX serving](#serving-with-onnx-runtime)). Its test score was not measured; the 0.819 above is the 5-member ensemble. Endpoints: `GET /health`, `GET /info`, `POST /predict`. On Windows PowerShell set the variable with `$env:MODEL_DIR="models/ensemble"` first.
@@ -113,7 +121,7 @@ Three variants, three different claims:
 | Variant | Where | What is known |
 |---|---|---|
 | 5 members, full precision | evaluation only | test results above (`results/final_r2_metrics.json`) |
-| 4 members, full precision | `serving/`, `app.py` | not scored on the test set (the 5th member's weights were not kept) |
+| 4 members, full precision | `serving/`, `app.py`, Docker image | not scored on the test set (the 5th member's weights were not kept) |
 | 4 members, 8-bit | the Space | agreement with the 4-member full-precision ensemble on validation images: `results/int8_parity.json` |
 
 `results/space_parity.json` records the deployed page's probabilities against the Python 8-bit ensemble on the 7 sample images.
@@ -144,7 +152,7 @@ MODEL_DIR=models/ensemble uvicorn serving.app:app --port 8080
 curl -F file=@data/samples/sample_mel.jpg http://127.0.0.1:8080/predict
 ```
 
-The endpoints are `GET /health`, `GET /info` and `POST /predict`. The ONNX ensemble applies the same preprocessing, flip TTA and bias rule as the PyTorch code.
+The endpoints are `GET /health`, `GET /info` and `POST /predict`. The service runs one inference at a time per process (a lock), so a burst of requests queues instead of multiplying memory; scale with more replicas. The ONNX ensemble applies the same preprocessing, flip TTA and bias rule as the PyTorch code.
 
 From [`results/onnx_export.json`](results/onnx_export.json), measured on 2026-11-25 on a laptop CPU:
 
@@ -152,6 +160,18 @@ From [`results/onnx_export.json`](results/onnx_export.json), measured on 2026-11
 |---|---|
 | Parity with PyTorch on the 9 files then in `data/samples` (7 unique images; 2 files were byte-identical duplicates, since removed) | max absolute probability difference 1.2e-06; top-1 agreement 9/9 |
 | CPU latency per image (4 members x 4 flip views, including hair removal) | ONNX Runtime median 3.68 s; PyTorch median 4.15 s |
+
+### Docker image
+
+`Dockerfile` builds the service on `python:3.12-slim` with pinned `serving/requirements.txt` (no PyTorch). From [`results/docker_image.json`](results/docker_image.json), measured on 2026-12-08 on the developer PC (Docker Desktop, no container limits):
+
+| Check | Result |
+|---|---|
+| Image size | 896 MB compressed (ONNX models 815 MB, Python packages 326 MB, uncompressed layers) |
+| Memory | about 1.0 GiB after the models load; peak 2.6 GiB during a prediction |
+| Latency per image | 9.6 s first request, 5.0 s warm |
+
+CI builds the same Dockerfile with `--build-arg MODEL_SOURCE=none`, mounts a stub ensemble of two tiny random models (`scripts/make_stub_ensemble.py`), and checks that `/health` answers and `/predict` returns one of the 7 classes. That proves the container works, not the model's quality.
 
 Parity was checked on the demo images only, not on the test set, which is not re-used. The served model is the 4-member ensemble. Its own test score was never measured, because the reported 0.819 belongs to the 5-member ensemble (see [Limitations](#limitations)). `tests/test_serving.py` checks the preprocessing, the TTA views, the combination rule and the API against the PyTorch code, using small stand-in models.
 
