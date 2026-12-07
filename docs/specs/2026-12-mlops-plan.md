@@ -10,11 +10,13 @@ explainability. Each part must be runnable and every public number must come fro
 
 ## Terms
 
-- **v2.1 ensemble:** the ConvNeXt-S ensemble evaluated in `results/final_r2_metrics.json`.
+- **v2.1 ensemble:** the 5-member ConvNeXt-S ensemble evaluated in `results/final_r2_metrics.json`.
 - **Served ensemble:** the 4 members in `models/ensemble/ensemble_config.json` (4 members x 4 flip
   views = 16 forward passes per image).
 - **Stub ensemble:** two tiny random ONNX models with the real config format, for CI only.
-- **Space parity:** the live Space and local `serving/` give the same top class on the 7 samples.
+- **Space parity:** on the 7 samples, the deployed page's probabilities equal the local Python int8
+  ensemble (`load_onnx_ensemble(models/ensemble/int8)`) within 0.02 per class. Agreement with fp32
+  is recorded, not gated (int8 may honestly differ).
 
 ## Ground truth (do not drift)
 
@@ -46,21 +48,45 @@ copy.
 
 ## Phases (one PR each)
 
-### Phase 0: honest Gradio Space
+### Phase 0: honest live demo (static Space, in-browser inference)
 
-- Upload the 4 `.onnx` files to the HF model repo next to the `.pt` files.
-- Rewrite root `app.py` on top of `serving.model` (ONNX, no torch; gradio and huggingface_hub
-  imported lazily so CI tests need neither). Move `resolve_weights` / `resolve_ensemble_dir` into
-  `demo.py`, their only caller. Results text is formatted from `results/final_r2_metrics.json`.
-- `space/README.md` (card: `sdk: gradio`, pinned `sdk_version`, `python_version`) and
-  `space/requirements.txt` (onnxruntime, opencv-python-headless, numpy, huggingface_hub; no torch).
-- `scripts/deploy_space.py`: uploads exactly `app.py`, `serving/*.py`, the metrics JSON, the 7
-  samples and the two `space/` files; deletes every other Space file except `.gitattributes`.
-  `--check` calls the live Space with `gradio_client` on the 7 samples, compares the top class with
-  local `serving/` and writes `results/space_parity.json` (incl. measured Space latency).
-- Done when: Space builds; `results/space_parity.json` shows 7/7 top-class agreement; the deployed
-  file list has no "94.2" (except the retraction sentence) and no AUC; `tests/test_app.py` passes in
-  CI (classify with a fake ensemble; card and app text numbers equal the committed JSON).
+Hugging Face gives free accounts 0 cpu-basic quota for Gradio/Docker Spaces (403 on restart,
+2026-12-07); only static Spaces are free. Owner chose in-browser inference over PRO.
+
+Spike (2026-12-07, scratch, numbers to be re-measured and committed by the phase): dynamic int8
+quantisation of the MatMul weights shrinks a member from 198 MB on disk to 57 MB; on 196 images (7 samples
++ 189 stratified validation images) int8 and fp32 gave the same top class for one member (max
+probability difference 0.09). onnxruntime-web 1.22 (WASM, 12 threads, cross-origin isolated) runs one
+384 px member x 4 views in ~4.1 s; opencv.js 4.10 has black-hat `morphologyEx` and Telea `inpaint`.
+
+- **Variants (say this on the page):** 5-member fp32 = measured on test; 4-member fp32 = `serving/`
+  and the Docker image; 4-member int8 = the browser demo.
+- `scripts/quantize_int8.py`: writes `models/ensemble/int8/*.onnx` (gitignored) and
+  `results/int8_parity.json`: full 4-member int8 vs fp32 ensemble on a stratified validation subset
+  (30 per class, seed 0; never the test set): top-class agreement and max probability difference.
+  This is agreement, not a new accuracy claim.
+- `space/index.html` (written fresh): loads onnxruntime-web and opencv.js (pinned, jsDelivr), the 4
+  int8 members, `ensemble_config.json`, `final_r2_metrics.json` and `int8_parity.json` from the Space
+  itself; mirrors `serving/preprocess.py` (black-hat hair mask + Telea inpaint, INTER_AREA resize,
+  ImageNet norm, 4 flip views) and `serving/model.py` (mean log-prob + bias). Shows all 7
+  probabilities, progress while it runs, the disclaimer, the 5/4/int8 note, the retraction sentence,
+  links. All numbers come from the JSON files at runtime.
+- `space/README.md`: `sdk: static`, `custom_headers` for COOP/COEP (multi-threaded WASM); model files
+  live in the Space repo (same origin).
+- `scripts/deploy_space.py`: uploads exactly the files above plus the 7 samples; deletes every other
+  file except `.gitattributes`. `--check` drives the deployed page in headless Chromium on the 7
+  samples and compares the full probability vector with the local Python int8 ensemble (tolerance
+  0.02 per class) and the top class with fp32 `serving/`; writes `results/space_parity.json` incl.
+  page latency. Any disagreement is reported, not tuned away.
+- Root `app.py` stays as the local Gradio demo on the fp32 ONNX ensemble.
+- EGM (2026-12-07) applied: members run one at a time and are released (one model in memory);
+  images decoded with `createImageBitmap(..., {colorSpaceConversion: "none"})`; uploads over 1600 px
+  downscaled first (samples unaffected); the Space gets a cut-down `metrics_public.json` without AUC;
+  `--check` uses Playwright (dev dependency) and records both sides' library versions and
+  `crossOriginIsolated`; `quantize_int8.py` needs HAM10000 locally.
+- Done when: Space is RUNNING; `results/space_parity.json` shows 7/7 within tolerance; the deployed
+  files contain no "94.2" except the retraction sentence and no "auc"; `tests/test_app.py` (card and
+  page numbers vs committed files, no AUC) passes in CI.
 
 ### Phase 1: Docker
 
@@ -122,7 +148,7 @@ copy.
 
 - Grad-CAM script from the `.pt` weights (torch), last ConvNeXt stage, reusing `src/visualize.py`
   helpers. Heatmaps for the 7 samples are rendered offline and shown as static images in the Space,
-  so the Space stays torch-free.
+  so the Space stays static.
 - Done when: a test checks heatmap shape on a tiny model; the Space shows the 7 heatmaps.
 
 ### Phase 7: docs and handover
@@ -149,6 +175,6 @@ copy.
 
 ## Risks
 
-- Free CPU Space latency and cold start downloading 755 MB; the Space sleeps when idle.
+- Browser demo: ~227 MB first download and ~20-40 s per image on a laptop; slow phones may fail.
 - ISIC 2019 overlap with HAM10000 must be removed exactly, or external numbers are inflated.
 - Google Drive as a DVC remote may need the owner's own OAuth client.
