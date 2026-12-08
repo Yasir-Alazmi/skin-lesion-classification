@@ -84,3 +84,6 @@ models/ensemble/int8/
 # MLflow (scripts/log_v21_eval.py, src/tracking.py)
 mlruns/
 mlflow.db
+
+# Image cache built by src/train.py (derived from data/raw)
+data/cache/

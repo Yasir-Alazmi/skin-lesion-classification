@@ -1,0 +1,9 @@
+# Smoke pipeline only (dvc.yaml): a tiny class-balanced subset, never the test set.
+# Full training runs on Kaggle (kaggle/r2/train.py); see README.
+train:
+  model: efficientnet
+  smoke: 280          # ~N training images (40 per class)
+  epochs: 2
+  batch_size: 16
+  unfreeze_epoch: 1
+  seed: 42

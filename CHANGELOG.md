@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (MLOps phase 3)
+- DVC: `data/raw.dvc` (HAM10000, 2.8 GB) on a private Google Drive remote, and `dvc.yaml` with the stages train (smoke) → export, driven by `params.yaml`.
+- `src/train.py --smoke` writes `smoke_metrics.json` (labelled `smoke_run: true`).
+- `scripts/export_smoke.py` exports the smoke checkpoint to ONNX and checks it on `data/samples`.
+- `pip install -e ".[data]"` extra.
+
 ### Added (MLOps phase 2)
 - `src/tracking.py`: optional MLflow tracking, which does nothing without mlflow. Wired into `src/train.py` (per-epoch metrics, smoke tag) and `kaggle/r2/train.py` (validation metrics only).
 - `scripts/log_v21_eval.py`: logs `results/final_r2_metrics.json` once and registers `skin-lesion-ensemble` v1 (alias `production`). The source is the served ONNX manifest, with the 5-vs-4-member caveat.
