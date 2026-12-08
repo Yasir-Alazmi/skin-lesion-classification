@@ -80,3 +80,7 @@ models/ensemble/*.pt
 
 # 8-bit browser copies (scripts/quantize_int8.py)
 models/ensemble/int8/
+
+# MLflow (scripts/log_v21_eval.py, src/tracking.py)
+mlruns/
+mlflow.db

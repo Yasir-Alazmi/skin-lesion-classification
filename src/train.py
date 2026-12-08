@@ -43,6 +43,7 @@ from torch.optim.lr_scheduler import ReduceLROnPlateau
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
+from src import tracking
 from src.config import (
     DEVICE,
     EFFICIENTNET_CKPT,
@@ -479,6 +480,19 @@ def train_model(
         history["val_auc"].append(val_metrics["auc"])
         history["lr_history"].append(current_lr)
         history["epoch_seconds"].append(epoch_time)
+        tracking.log_metrics(
+            {
+                "train_loss": train_metrics["loss"],
+                "train_acc": train_metrics["accuracy"],
+                "val_loss": val_metrics["loss"],
+                "val_acc": val_metrics["accuracy"],
+                "val_f1": val_f1,
+                "val_auc": val_metrics["auc"],
+                "lr": current_lr,
+                "epoch_seconds": epoch_time,
+            },
+            step=epoch + 1,
+        )
 
         print(
             f"Epoch [{epoch+1:02d}/{num_epochs}] "
@@ -653,43 +667,55 @@ def _run_one(args, model_key: str, train_loader, val_loader, test_loader) -> Non
         return
     write_status(status, model=model_title, phase="starting", epoch=0, done=False)
 
-    history = train_model(
-        model,
-        train_loader,
-        val_loader,
-        model_name=model_title,
-        num_epochs=args.epochs,
-        lr=args.lr,
-        patience=args.patience,
-        checkpoint_path=ckpt,
-        unfreeze_epoch=args.unfreeze_epoch,
-        use_amp=False if args.no_amp else None,
-        log_path=os.path.join(run_dir, "history.json"),
-        resume=args.resume,
-        status_path=status,
-    )
-    if args.smoke:
-        mean_t = sum(history["epoch_seconds"]) / len(history["epoch_seconds"])
-        n_train = len(train_loader.dataset)
-        print(f"[smoke] {n_train} train imgs, {mean_t:.1f}s/epoch")
-        return
+    params = {
+        "model": model_key,
+        "epochs": args.epochs,
+        "lr": args.lr,
+        "patience": args.patience,
+        "unfreeze_epoch": args.unfreeze_epoch,
+        "batch_size": train_loader.batch_size,
+        "smoke": bool(args.smoke),
+    }
+    run_tags = {"smoke": str(bool(args.smoke)).lower(), "trainer": "src/train.py"}
+    with tracking.start_run(tag, params=params, tags=run_tags):
+        history = train_model(
+            model,
+            train_loader,
+            val_loader,
+            model_name=model_title,
+            num_epochs=args.epochs,
+            lr=args.lr,
+            patience=args.patience,
+            checkpoint_path=ckpt,
+            unfreeze_epoch=args.unfreeze_epoch,
+            use_amp=False if args.no_amp else None,
+            log_path=os.path.join(run_dir, "history.json"),
+            resume=args.resume,
+            status_path=status,
+        )
+        if args.smoke:
+            mean_t = sum(history["epoch_seconds"]) / len(history["epoch_seconds"])
+            n_train = len(train_loader.dataset)
+            print(f"[smoke] {n_train} train imgs, {mean_t:.1f}s/epoch")
+            return
 
-    # The test set is touched exactly once, after training has finished.
-    write_status(status, model=model_title, phase="testing", done=False)
-    metrics = final_test_evaluation(model, test_loader, ckpt, run_dir, model_title)
-    print(
-        f"\nTEST ({model_title}): acc={metrics['accuracy']:.4f} "
-        f"macro-F1={metrics['f1_macro']:.4f} macro-AUC={metrics['auc_macro']:.4f}",
-        flush=True,
-    )
-    write_status(
-        status,
-        model=model_title,
-        phase="tested",
-        test_f1_macro=metrics["f1_macro"],
-        test_accuracy=metrics["accuracy"],
-        done=False,
-    )
+        # The test set is touched exactly once, after training has finished.
+        write_status(status, model=model_title, phase="testing", done=False)
+        metrics = final_test_evaluation(model, test_loader, ckpt, run_dir, model_title)
+        tracking.log_metrics({f"test_{k}": v for k, v in metrics.items()})
+        print(
+            f"\nTEST ({model_title}): acc={metrics['accuracy']:.4f} "
+            f"macro-F1={metrics['f1_macro']:.4f} macro-AUC={metrics['auc_macro']:.4f}",
+            flush=True,
+        )
+        write_status(
+            status,
+            model=model_title,
+            phase="tested",
+            test_f1_macro=metrics["f1_macro"],
+            test_accuracy=metrics["accuracy"],
+            done=False,
+        )
 
 
 def main() -> None:
