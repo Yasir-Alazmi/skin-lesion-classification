@@ -1,0 +1,62 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: python -m src.train --model efficientnet --smoke 280 --epochs 2 
+      --batch-size 16 --unfreeze-epoch 1 --seed 42 --workers 2 --out-dir 
+      outputs/runs/smoke
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 653a238fc9f1463915c2bae5bc366bfc.dir
+      size: 2770915793
+      nfiles: 10016
+    - path: src
+      hash: md5
+      md5: a2a63498d6e9dfa5db5e940ab210ba3c.dir
+      size: 137096
+      nfiles: 15
+    params:
+      params.yaml:
+        train:
+          model: efficientnet
+          smoke: 280
+          epochs: 2
+          batch_size: 16
+          unfreeze_epoch: 1
+          seed: 42
+    outs:
+    - path: models/checkpoints/best_efficientnet_b3_smoke.pth
+      hash: md5
+      md5: 3f991f8dd6de8c65d6673c2663e6a99e
+      size: 44907603
+    - path: outputs/runs/smoke/smoke_metrics.json
+      hash: md5
+      md5: 5c8d56f1b7e2b779dcbfcfb30195e2cf
+      size: 123
+  export:
+    cmd: python scripts/export_smoke.py 
+      models/checkpoints/best_efficientnet_b3_smoke.pth 
+      models/checkpoints/smoke.onnx
+    deps:
+    - path: data/samples
+      hash: md5
+      md5: 734f47daf63b2e2d4590ff154434937d.dir
+      size: 246674
+      nfiles: 7
+    - path: models/checkpoints/best_efficientnet_b3_smoke.pth
+      hash: md5
+      md5: 3f991f8dd6de8c65d6673c2663e6a99e
+      size: 44907603
+    - path: scripts/export_onnx.py
+      hash: md5
+      md5: 8b9117d337c1dc089bc44f455dff72d2
+      size: 5165
+    - path: scripts/export_smoke.py
+      hash: md5
+      md5: eb1ed8518c299e34a4d92200e4ed202d
+      size: 1870
+    outs:
+    - path: models/checkpoints/smoke.onnx
+      hash: md5
+      md5: 959e941e8df02d630dbca4818b230055
+      size: 44304880
