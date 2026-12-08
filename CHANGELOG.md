@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (MLOps phase 2)
+- `src/tracking.py`: optional MLflow tracking, which does nothing without mlflow. Wired into `src/train.py` (per-epoch metrics, smoke tag) and `kaggle/r2/train.py` (validation metrics only).
+- `scripts/log_v21_eval.py`: logs `results/final_r2_metrics.json` once and registers `skin-lesion-ensemble` v1 (alias `production`). The source is the served ONNX manifest, with the 5-vs-4-member caveat.
+- `scripts/publish_model_card.py`: the HF model card rendered from the metrics JSON (no AUC), tested against the JSON.
+- `pip install -e ".[tracking]"` extra; `mlruns/` gitignored.
+
 ### Added (MLOps phase 1)
 - `Dockerfile` + `.dockerignore`: torch-free service image; the build downloads the 4 ONNX members from the HF model repo (`MODEL_SOURCE=none` skips it). Measurements in `results/docker_image.json`.
 - `serving/app.py`: one inference at a time per process (lock); model loading guarded separately so `/health` never waits behind a prediction.
