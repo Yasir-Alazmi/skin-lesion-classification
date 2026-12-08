@@ -209,6 +209,23 @@ pytest tests/ -v
 
 Training uses focal loss (gamma 2), AdamW (lr 1e-4), a frozen backbone for the first 5 epochs, ReduceLROnPlateau, a weighted sampler and early stopping on validation macro-F1. Seed 42 everywhere (`src/config.py`).
 
+### Data versioning and the smoke pipeline (DVC)
+
+`data/raw` (HAM10000 images and metadata, 2.8 GB) is versioned with DVC in a private Google Drive folder. `data/raw.dvc` records the hash. The images are CC BY-NC and are never committed to git.
+
+```bash
+pip install -e ".[data]"
+dvc pull          # needs access to the Drive folder (owner's own OAuth client, see below)
+dvc repro         # train (smoke) -> export
+dvc metrics show  # outputs/runs/smoke/smoke_metrics.json
+```
+
+- `dvc.yaml` has two stages. `train` runs `src/train.py --smoke` with the settings in `params.yaml`: about 280 images and 2 epochs. `export` writes `smoke.onnx` and checks it against PyTorch on `data/samples`.
+- This is a pipeline check, not a model result. A smoke run makes its own small split, never runs the test evaluation, and its metrics carry `smoke_run: true`.
+- Full training runs on Kaggle (`kaggle/r2/train.py`).
+- A second `dvc repro` skips every stage. CI never runs `dvc repro`, because CI has no data.
+- Google blocks DVC's shared sign-in app, so the Drive remote needs your own Desktop OAuth client. Store it outside git with `dvc remote modify --local gdrive gdrive_client_id ...` and `... gdrive_client_secret ...`.
+
 ## Project structure
 
 ```
