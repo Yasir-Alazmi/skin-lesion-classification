@@ -175,6 +175,16 @@ CI builds the same Dockerfile with `--build-arg MODEL_SOURCE=none`, mounts a stu
 
 Parity was checked on the demo images only, not on the test set, which is not re-used. The served model is the 4-member ensemble. Its own test score was never measured, because the reported 0.819 belongs to the 5-member ensemble (see [Limitations](#limitations)). `tests/test_serving.py` checks the preprocessing, the TTA views, the combination rule and the API against the PyTorch code, using small stand-in models.
 
+## Experiment tracking (MLflow)
+
+Optional: `pip install -e ".[tracking]"`. Without mlflow, training runs as before.
+
+- `src/train.py` logs params and per-epoch metrics to `mlruns/` (gitignored). Smoke runs are tagged `smoke=true`.
+- `kaggle/r2/train.py` logs validation metrics only, to `mlruns/` inside the Kaggle outputs. Tracking was added after the v2.1 runs.
+- `python scripts/log_v21_eval.py` logs the committed `results/final_r2_metrics.json`. It does not re-run the test evaluation, and a second run does nothing. It also registers `skin-lesion-ensemble` v1 with the alias `production`. The version's source is a manifest with the HF revision and the sha256 of each served ONNX file. The run is tagged `ensemble_members=5` and `served_members=4`, because the test numbers belong to the 5-member ensemble and the served 4-member build was never scored.
+- `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db` shows the runs and the model.
+- `python scripts/publish_model_card.py` renders the Hugging Face model card from the same JSON. It only prints the card unless `HF_TOKEN` is set. `tests/test_model_card.py` checks the card's numbers against the JSON.
+
 ## Reproduce
 
 ```bash
