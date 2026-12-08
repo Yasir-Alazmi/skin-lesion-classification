@@ -7,6 +7,8 @@ Round 1 sweep for HAM10000 (lesion-grouped split). Runs on Kaggle (2 x T4).
 - GPU-side augmentation (flip, rotation, scale, colour jitter) on cached uint8 tensors.
 - Optional metadata branch (age, sex, localization).
 - Two worker processes, one per GPU; each runs its share of CONFIGS.
+- MLflow tracking was added after the v2.1 runs. To use it, `pip install mlflow` in the notebook,
+  then download `mlruns/` with the outputs. Only VALIDATION metrics are logged.
 """
 import json
 import math
@@ -18,6 +20,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+try:
+    import mlflow
+except ImportError:
+    mlflow = None
 
 CONFIG = {
     "MODE": "full",             # "measure": 40 steps per config to time them; "full": real training
@@ -264,6 +271,11 @@ def run_one(run, df, dev):
     res = {"name": name, "model": model_name, "size": size, "meta": use_meta, "history": []}
     best, best_ep, bad = -1.0, -1, 0
     odir = OUT / name; odir.mkdir(exist_ok=True)
+    if mlflow:
+        mlflow.set_tracking_uri("file:" + (OUT / "mlruns").as_posix())  # file store: many processes
+        mlflow.start_run(run_name=name)
+        mlflow.log_params({"model": model_name, "size": size, "meta": use_meta, "seed": seed,
+                           "batch": bs, **{k: cfg[k] for k in ("EPOCHS", "PATIENCE", "LR", "WD", "MODE")}})
     for ep in range(cfg["EPOCHS"]):
         model.train()
         t_ep = time.time()
@@ -299,6 +311,8 @@ def run_one(run, df, dev):
         mv = metrics(y_all[vai], pv)
         mv.update({"epoch": ep, "train_loss": tot_loss / n_steps, "epoch_s": dt})
         res["history"].append(mv)
+        if mlflow:
+            mlflow.log_metrics({k: v for k, v in mv.items() if k != "epoch"}, step=ep)
         log(name, f"ep{ep}", {k: round(v, 4) for k, v in mv.items()})
         if mv["macro_f1"] > best:
             best, best_ep, bad = mv["macro_f1"], ep, 0
@@ -323,6 +337,8 @@ def run_one(run, df, dev):
     (odir / "result.json").write_text(json.dumps(res, indent=1))
     del model, opt
     torch.cuda.empty_cache()
+    if mlflow:
+        mlflow.end_run()
     return res
 
 
@@ -336,6 +352,8 @@ def worker(gpu, runs, q):
             q.put(run_one(run, df, dev))
         except Exception:
             log(run[0], "FAILED\n" + traceback.format_exc())
+            if mlflow:
+                mlflow.end_run()
             q.put({"name": run[0], "error": traceback.format_exc()[-800:]})
 
 
