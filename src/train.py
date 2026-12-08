@@ -697,6 +697,14 @@ def _run_one(args, model_key: str, train_loader, val_loader, test_loader) -> Non
             mean_t = sum(history["epoch_seconds"]) / len(history["epoch_seconds"])
             n_train = len(train_loader.dataset)
             print(f"[smoke] {n_train} train imgs, {mean_t:.1f}s/epoch")
+            smoke_metrics = {
+                "smoke_run": True,  # a pipeline check on a tiny subset, not a model result
+                "n_train": n_train,
+                "epochs_run": len(history["val_f1"]),
+                "best_epoch": history["best_epoch"],
+                "best_val_f1": max(history["val_f1"]),
+            }
+            Path(run_dir, "smoke_metrics.json").write_text(json.dumps(smoke_metrics, indent=2))
             return
 
         # The test set is touched exactly once, after training has finished.

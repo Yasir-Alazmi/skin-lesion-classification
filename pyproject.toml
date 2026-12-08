@@ -34,6 +34,8 @@ dev = [
 ]
 
 tracking = ["mlflow>=3.0"]
+# pydrive2 breaks with newer pyOpenSSL/cryptography ("module 'lib' has no attribute 'GEN_EMAIL'")
+data = ["dvc[gdrive]>=3.50", "pyopenssl==24.2.1", "cryptography<44"]
 
 [project.urls]
 Homepage = "https://github.com/Yasir-Alazmi/skin-lesion-classification"

@@ -1,0 +1,28 @@
+stages:
+  train:
+    # Smoke run: trains on a tiny subset and never evaluates on the test set.
+    cmd: >-
+      python -m src.train --model ${train.model} --smoke ${train.smoke}
+      --epochs ${train.epochs} --batch-size ${train.batch_size}
+      --unfreeze-epoch ${train.unfreeze_epoch} --seed ${train.seed}
+      --workers 2 --out-dir outputs/runs/smoke
+    deps:
+      - data/raw
+      - src
+    params:
+      - train
+    outs:
+      - models/checkpoints/best_efficientnet_b3_smoke.pth
+    metrics:
+      - outputs/runs/smoke/smoke_metrics.json:
+          cache: false
+
+  export:
+    cmd: python scripts/export_smoke.py models/checkpoints/best_efficientnet_b3_smoke.pth models/checkpoints/smoke.onnx
+    deps:
+      - models/checkpoints/best_efficientnet_b3_smoke.pth
+      - scripts/export_smoke.py
+      - scripts/export_onnx.py
+      - data/samples
+    outs:
+      - models/checkpoints/smoke.onnx
