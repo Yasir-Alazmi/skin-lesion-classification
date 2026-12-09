@@ -44,7 +44,7 @@
     <section class="card" aria-label="Input image">
       <div class="frame">
         <img id="preview" alt="Selected dermoscopic image" src="data/samples/sample_mel.jpg">
-        <img id="cam" alt="" hidden>
+        <img id="cam" alt="" crossorigin="anonymous" hidden>  <!-- large files redirect to the HF CDN; COEP needs CORS mode -->
       </div>
       <label class="muted"><input type="checkbox" id="showcam"> Show Grad-CAM (samples only)</label>
       <p class="muted" id="camnote"></p>
