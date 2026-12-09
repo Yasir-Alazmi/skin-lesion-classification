@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (MLOps phase 5)
+- `scripts/eval_isic2019.py`: external validation of the served ensemble on ISIC 2019 minus all HAM10000 images, lesion-bootstrap CIs, SCC excluded or counted as akiec. Results in `results/isic2019_external.json`: balanced accuracy 0.409, melanoma sensitivity 0.292.
+- `scripts/drift.py`: colour drift check against the HAM10000 training reference (`results/drift_reference.json`); flags ISIC 2019 (`results/isic2019_drift.json`).
+
 ### Added (MLOps phase 4)
 - `k8s/`: Deployment (2 replicas, startup/readiness/liveness probes on `/health`, CPU and memory requests/limits, `ORT_THREADS=2`), Service, kind config and `smoke.sh`.
 - CI job `k8s`: kind cluster with the stub-model image, waits for 2 ready pods, checks `/predict`.
