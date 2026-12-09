@@ -175,6 +175,17 @@ CI builds the same Dockerfile with `--build-arg MODEL_SOURCE=none`, mounts a stu
 
 Parity was checked on the demo images only, not on the test set, which is not re-used. The served model is the 4-member ensemble. Its own test score was never measured, because the reported 0.819 belongs to the 5-member ensemble (see [Limitations](#limitations)). `tests/test_serving.py` checks the preprocessing, the TTA views, the combination rule and the API against the PyTorch code, using small stand-in models.
 
+### Kubernetes (kind)
+
+`k8s/deployment.yaml` runs the image with 2 replicas behind `k8s/service.yaml`. Startup, readiness and liveness probes call `/health`; the first call loads the models, so only the startup probe allows a long wait. Requests and limits (1-2 CPU, 1.5-3 GiB) come from the Docker measurements above, and `ORT_THREADS=2` matches the CPU limit. There is no autoscaler.
+
+```bash
+docker build -t skin-lesion:latest .
+bash k8s/smoke.sh        # needs docker, kind and kubectl; KEEP_CLUSTER=1 keeps the cluster
+```
+
+`k8s/smoke.sh` creates a kind cluster, loads the image, applies the manifests, waits for 2 ready pods and checks that `/predict` returns one of the 7 classes, then deletes the cluster. `k8s/kind-config.yaml` gives kubeadm 5 minutes instead of 1, because the API server can start slowly on Docker Desktop (WSL2). CI runs the same script on an image with the stub ensemble baked in, so it tests the deployment, not the model.
+
 ## Experiment tracking (MLflow)
 
 Optional: `pip install -e ".[tracking]"`. Without mlflow, training runs as before.
