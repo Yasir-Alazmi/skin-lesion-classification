@@ -1,0 +1,42 @@
+# Inference service on Kubernetes (kind). Research demo only: not a medical device.
+# Sizes come from results/docker_image.json: ~1 GiB after model load, 2.6 GiB peak during /predict.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skin-lesion
+  labels: {app: skin-lesion}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: skin-lesion}
+  template:
+    metadata:
+      labels: {app: skin-lesion}
+    spec:
+      containers:
+        - name: api
+          image: skin-lesion:latest
+          imagePullPolicy: IfNotPresent  # the image is loaded into kind, never pulled
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ORT_THREADS  # match the CPU limit, otherwise ONNX Runtime starts one thread per node core
+              value: "2"
+          resources:
+            requests: {cpu: "1", memory: 1536Mi}
+            limits: {cpu: "2", memory: 3Gi}
+          # The first /health call loads the models, so only the startup probe gets a long timeout.
+          startupProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 30
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
