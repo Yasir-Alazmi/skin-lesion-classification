@@ -1,0 +1,24 @@
+{
+  "n_images": 7009,
+  "R": {
+    "mean_of_means": 0.7629933968932606,
+    "std_of_means": 0.09904514467675343,
+    "mean_of_stds": 0.08727646941214269,
+    "std_of_stds": 0.04693160949699869
+  },
+  "G": {
+    "mean_of_means": 0.5459115664796357,
+    "std_of_means": 0.08584494942590513,
+    "mean_of_stds": 0.116170698689675,
+    "std_of_stds": 0.04471431507901313
+  },
+  "B": {
+    "mean_of_means": 0.5705705929485363,
+    "std_of_means": 0.09541043047288045,
+    "mean_of_stds": 0.1304010881076744,
+    "std_of_stds": 0.04759587907658425
+  },
+  "skipped": 0,
+  "source": "HAM10000 train split (results/splits.csv), 128x128 INTER_AREA, RGB in [0,1]",
+  "date": "2026-12-09"
+}
