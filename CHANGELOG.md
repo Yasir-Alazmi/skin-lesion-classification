@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (MLOps phase 4)
+- `k8s/`: Deployment (2 replicas, startup/readiness/liveness probes on `/health`, CPU and memory requests/limits, `ORT_THREADS=2`), Service, kind config and `smoke.sh`.
+- CI job `k8s`: kind cluster with the stub-model image, waits for 2 ready pods, checks `/predict`.
+
 ### Added (MLOps phase 3)
 - DVC: `data/raw.dvc` (HAM10000, 2.8 GB) on a private Google Drive remote, and `dvc.yaml` with the stages train (smoke) → export, driven by `params.yaml`.
 - `src/train.py --smoke` writes `smoke_metrics.json` (labelled `smoke_run: true`).

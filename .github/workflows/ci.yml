@@ -111,6 +111,35 @@ jobs:
         if: failure()
         run: docker logs sl
 
+  k8s:
+    name: Kubernetes (kind, stub models)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install kind v0.33.0 (checksum-verified)
+        run: |
+          curl -sSLo kind https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+          curl -sSL https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64.sha256sum | awk '{print $1"  kind"}' | sha256sum -c -
+          sudo install kind /usr/local/bin/kind
+
+      - name: Build an image with the stub ensemble baked in
+        run: |
+          pip install "onnx>=1.15" numpy
+          python scripts/make_stub_ensemble.py stub
+          docker build --build-arg MODEL_SOURCE=none -t skin-lesion:ci .
+          printf 'FROM skin-lesion:ci\nCOPY . /app/models/\n' | docker build -t skin-lesion:latest -f - stub
+
+      - name: kind cluster, 2 replicas, /predict
+        run: bash k8s/smoke.sh
+
   validate-structure:
     name: Validate Repository Structure
     runs-on: ubuntu-latest
