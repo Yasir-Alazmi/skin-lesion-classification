@@ -1,0 +1,41 @@
+{
+ "date": "2026-12-09",
+ "method": "Grad-CAM on backbone.stages[-1] of each of the 4 served ConvNeXt-S members (fp32, identity view), averaged; target = the ensemble's predicted class",
+ "samples": {
+  "sample_akiec": {
+   "true_class": "akiec",
+   "explained_class": "akiec",
+   "probability": 0.9991
+  },
+  "sample_bcc": {
+   "true_class": "bcc",
+   "explained_class": "akiec",
+   "probability": 0.5867
+  },
+  "sample_bkl": {
+   "true_class": "bkl",
+   "explained_class": "bkl",
+   "probability": 0.886
+  },
+  "sample_df": {
+   "true_class": "df",
+   "explained_class": "nv",
+   "probability": 0.9318
+  },
+  "sample_mel": {
+   "true_class": "mel",
+   "explained_class": "mel",
+   "probability": 0.9806
+  },
+  "sample_nv": {
+   "true_class": "nv",
+   "explained_class": "nv",
+   "probability": 0.9578
+  },
+  "sample_vasc": {
+   "true_class": "vasc",
+   "explained_class": "vasc",
+   "probability": 0.9999
+  }
+ }
+}

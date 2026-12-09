@@ -56,6 +56,8 @@ def space_files() -> dict[str, Path | bytes]:
         files[f"models/{p.name}"] = p
     for p in sorted((ROOT / "data" / "samples").glob("sample_*.jpg")):
         files[f"data/samples/{p.name}"] = p
+    for p in sorted((ROOT / "results" / "gradcam").glob("*")):  # scripts/gradcam.py
+        files[f"gradcam/{p.name}"] = p
     missing = [str(p) for p in files.values() if isinstance(p, Path) and not p.is_file()]
     if missing or not list(INT8.glob("*.onnx")):
         sys.exit(f"missing files (run scripts/quantize_int8.py first): {missing}")

@@ -147,6 +147,8 @@ Three variants, three different claims:
 
 `results/space_parity.json` records the deployed page's probabilities against the Python 8-bit ensemble on the 7 sample images.
 
+**Grad-CAM.** `python scripts/gradcam.py` computes Grad-CAM (a heatmap of where one class score is most sensitive to the image) on the last ConvNeXt stage of each of the 4 full-precision members, for the class the ensemble predicts, and averages the 4 maps. It writes one transparent colour layer per sample to `results/gradcam/` (no image pixels) and `results/gradcam/gradcam.json` with the explained class. The Space lays the layer over the sample when "Show Grad-CAM" is ticked. It is precomputed for the 7 samples only, so the Space stays static. For 2 of the 7 samples the ensemble's class is wrong (bcc predicted as akiec, df as nv), and the heatmap then explains the wrong class. Grad-CAM shows sensitivity, not reasoning.
+
 ```bash
 python scripts/quantize_int8.py --images <HAM10000 image folder>   # 8-bit members + results/int8_parity.json
 HF_TOKEN=... python scripts/deploy_space.py                        # replace the Space contents
