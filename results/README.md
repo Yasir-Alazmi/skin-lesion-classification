@@ -32,10 +32,10 @@ Everything except `splits.csv`, the prediction CSVs and the history JSONs is reg
 
 ## Headline numbers (test set)
 
-| Model | Accuracy | Macro-F1 | Macro-AUC |
-|-------|----------|----------|-----------|
-| ViT-B/16 | 0.806 | 0.710 | 0.955 |
-| EfficientNet-B3 | 0.741 | 0.612 | 0.934 |
+| Model | Accuracy | Macro-F1 | Balanced acc. |
+|-------|----------|----------|---------------|
+| ViT-B/16 | 0.806 | 0.710 | 0.712 |
+| EfficientNet-B3 | 0.741 | 0.612 | 0.653 |
 
 Intervals and per-class results are in [`metrics.md`](metrics.md). Model weights are not committed
 (see [`../models/README.md`](../models/README.md)).

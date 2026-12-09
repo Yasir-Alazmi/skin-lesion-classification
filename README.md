@@ -14,6 +14,28 @@ Melanoma sensitivity 0.72: about 1 in 4 is still missed.
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph full["Full training (Kaggle T4 GPUs)"]
+    K[kaggle/r2/train.py] --> W[".pt weights"]
+    W --> E[scripts/final_eval_r2.py] --> M[results/final_r2_metrics.json]
+    M --> F[MLflow run + registry<br/>scripts/log_v21_eval.py]
+  end
+  W --> X[ONNX export<br/>scripts/export_onnx.py] --> HF[HF model repo]
+  HF --> D[Docker image<br/>serving/ FastAPI + ONNX Runtime] --> KD[Kubernetes kind<br/>k8s/, 2 replicas]
+  X --> Q[int8 copies] --> S[HF Space<br/>in-browser inference + Grad-CAM]
+  W --> V[ISIC 2019 external check<br/>+ colour drift]
+  subgraph local["Local small profile (DVC)"]
+    R[(data/raw on Google Drive)] --> T[train --smoke] --> O[smoke.onnx + smoke_metrics.json]
+  end
+```
+
+- **Full path:** models are trained on Kaggle; the test set was evaluated once per version and the metrics JSON is the single source for every reported number. MLflow logs that JSON and registers the served ONNX build. The same ONNX files feed the Docker service (tested on Kubernetes) and, as 8-bit copies, the browser demo.
+- **Local path:** `dvc repro` runs a small smoke training and ONNX export on a 280-image subset. It checks that the pipeline works; it is not a model result.
+- **Limits:** trained on HAM10000 only and does not transfer to ISIC 2019 (see [External validation](#external-validation-isic-2019)); the served 4-member ensemble was never scored on the test set; research only, not a medical device.
+
 ## Run the API
 
 With Docker (the build downloads the four ONNX members from the Hugging Face model repo):
@@ -42,11 +64,11 @@ Held-out test set: 1,503 images (1,118 lesions). 95% bootstrap CIs in brackets (
 
 Five ConvNeXt-S models (ImageNet-22k pre-training, 384 and 448 px, two seeds, flip test-time augmentation), averaged in log-probability space, with a per-class bias tuned on the validation set. Compared with the v2.0 ViT-B/16 baseline below:
 
-| Model | Accuracy | Macro-F1 | Balanced acc. | Macro-AUC | Melanoma sens. |
-|-------|----------|----------|---------------|-----------|----------------|
-| **ConvNeXt-S ensemble + bias** | 0.837 [0.815, 0.860] | **0.786** [0.738, 0.824] | **0.819** [0.783, 0.852] | 0.969 | 0.720 [0.640, 0.801] |
-| Same ensemble, no bias | 0.850 | 0.780 | 0.770 | 0.971 | 0.649 |
-| ViT-B/16 (v2.0 baseline) | 0.806 | 0.710 | 0.712 | 0.955 | 0.673 |
+| Model | Accuracy | Macro-F1 | Balanced acc. | Melanoma sens. |
+|-------|----------|----------|---------------|----------------|
+| **ConvNeXt-S ensemble + bias** | 0.837 [0.815, 0.860] | **0.786** [0.738, 0.824] | **0.819** [0.783, 0.852] | 0.720 [0.640, 0.801] |
+| Same ensemble, no bias | 0.850 | 0.780 | 0.770 | 0.649 |
+| ViT-B/16 (v2.0 baseline) | 0.806 | 0.710 | 0.712 | 0.673 |
 
 Paired bootstrap difference to the baseline: balanced accuracy +0.063 to +0.153, macro-F1 +0.034 to +0.123 (95% intervals, both exclude 0). Numbers: [`results/final_r2_metrics.json`](results/final_r2_metrics.json). The ensemble's per-image test predictions are not committed; only these aggregate metrics are.
 
@@ -61,21 +83,17 @@ Read these numbers with care:
 
 Evaluated once on the same test set. Full per-class tables: [`results/metrics.md`](results/metrics.md).
 
-| Model | Accuracy | Macro-F1 | Balanced acc. | Macro-AUC |
-|-------|----------|----------|---------------|-----------|
-| **ViT-B/16** | **0.806** [0.782, 0.830] | **0.710** [0.661, 0.751] | **0.712** [0.663, 0.761] | **0.955** [0.946, 0.964] |
-| EfficientNet-B3 | 0.741 [0.715, 0.765] | 0.612 [0.560, 0.655] | 0.653 [0.603, 0.704] | 0.934 [0.921, 0.945] |
+| Model | Accuracy | Macro-F1 | Balanced acc. |
+|-------|----------|----------|---------------|
+| **ViT-B/16** | **0.806** [0.782, 0.830] | **0.710** [0.661, 0.751] | **0.712** [0.663, 0.761] |
+| EfficientNet-B3 | 0.741 [0.715, 0.765] | 0.612 [0.560, 0.655] | 0.653 [0.603, 0.704] |
 
 ViT-B/16 beats EfficientNet-B3 by 0.098 macro-F1 (95% CI [0.053, 0.151], paired bootstrap).
 
 Melanoma (ViT-B/16): sensitivity **0.673** [0.574, 0.764], specificity 0.907 [0.889, 0.924].
 
-![Model comparison](results/model_comparison.png)
-![Training history](results/training_history.png)
 
-| ViT-B/16 confusion matrix | ViT-B/16 ROC |
-|---|---|
-| ![](results/confusion_matrix_vit_b16.png) | ![](results/roc_curves_vit_b16.png) |
+![ViT-B/16 confusion matrix](results/confusion_matrix_vit_b16.png)
 
 EfficientNet-B3 plots and per-class sensitivity/specificity charts are in [`results/`](results/README.md).
 
@@ -83,14 +101,14 @@ EfficientNet-B3 plots and per-class sensitivity/specificity charts are in [`resu
 
 Validation-only results of the two sweeps ([`kaggle/r1`](kaggle/r1/train.py), [`kaggle/r2`](kaggle/r2/train.py), all trained on Kaggle T4 GPUs on the same lesion-grouped split):
 
-| Run | Val. accuracy | Val. macro-F1 | Val. AUC |
-|---|---|---|---|
-| ViT-B/16 224 (v2.0 pipeline) | 0.812 | 0.684 | 0.955 |
-| ViT-B/16 384 | 0.818 | 0.709 | 0.953 |
-| EfficientNet-B3 384 | 0.717 | 0.653 | 0.944 |
-| ConvNeXt-S 384 (R1) | 0.854 | 0.743 | 0.971 |
-| ConvNeXt-S 384, seed 42 / 7 (R2, +TTA) | 0.847 / 0.832 | 0.761 / 0.723 | 0.973 / 0.972 |
-| ConvNeXt-S 448, seed 42 / 7 (R2, +TTA) | 0.853 / 0.857 | 0.783 / 0.740 | 0.975 / 0.971 |
+| Run | Val. accuracy | Val. macro-F1 |
+|---|---|---|
+| ViT-B/16 224 (v2.0 pipeline) | 0.812 | 0.684 |
+| ViT-B/16 384 | 0.818 | 0.709 |
+| EfficientNet-B3 384 | 0.717 | 0.653 |
+| ConvNeXt-S 384 (R1) | 0.854 | 0.743 |
+| ConvNeXt-S 384, seed 42 / 7 (R2, +TTA) | 0.847 / 0.832 | 0.761 / 0.723 |
+| ConvNeXt-S 448, seed 42 / 7 (R2, +TTA) | 0.853 / 0.857 | 0.783 / 0.740 |
 
 - **Higher resolution and a ConvNeXt backbone helped** more than anything else.
 - **Metadata (age, sex, lesion site) did not help**: macro-F1 fell from 0.709 to 0.700 (ViT) and from 0.743 to 0.717 (ConvNeXt) when added.

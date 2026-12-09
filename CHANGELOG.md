@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (MLOps phase 7)
+- README architecture diagram (full Kaggle path and local DVC path) and `docs/CV_BULLETS.md`, every number with its source file.
+
+### Changed
+- README tables no longer show AUC (kept in the results files); public surfaces report balanced accuracy, macro-F1 and melanoma sensitivity.
+
 ### Added (MLOps phase 6)
 - `scripts/gradcam.py`: Grad-CAM of the 4 served members (last ConvNeXt stage, averaged) for the 7 samples, as transparent layers in `results/gradcam/`; the Space shows them with a "Show Grad-CAM" toggle.
 
