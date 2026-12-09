@@ -95,7 +95,28 @@ Validation-only results of the two sweeps ([`kaggle/r1`](kaggle/r1/train.py), [`
 - **Higher resolution and a ConvNeXt backbone helped** more than anything else.
 - **Metadata (age, sex, lesion site) did not help**: macro-F1 fell from 0.709 to 0.700 (ViT) and from 0.743 to 0.717 (ConvNeXt) when added.
 - **Seed noise is large**: the same configuration varied by up to 0.06 in validation balanced accuracy and 0.2 in melanoma sensitivity, so single-run rankings are unreliable; ensembling and bias tuning were judged on lesion-resampled validation data.
-- Not tried: external datasets (ISIC 2019 contains HAM10000 images and would need careful de-duplication).
+- External data: see [External validation (ISIC 2019)](#external-validation-isic-2019).
+
+## External validation (ISIC 2019)
+
+The served 4-member ensemble was run once on the ISIC 2019 training set after removing every HAM10000 image (10,015 of 25,331; no lesion id is shared either). That leaves 15,316 images, mostly from Barcelona (BCN_20000) with other devices and clinics. Nothing was tuned on this data. From [`results/isic2019_external.json`](results/isic2019_external.json), 95% CIs by lesion-level bootstrap (images without a lesion id count as their own lesion):
+
+| SCC handling | Images (lesions) | Accuracy | Balanced acc. | Melanoma sens. |
+|---|---|---|---|---|
+| SCC excluded (not a training class) | 14,885 (6,339) | 0.574 [0.561, 0.587] | 0.409 [0.381, 0.440] | 0.292 [0.262, 0.325] |
+| SCC counted correct when predicted akiec | 15,316 (6,461) | 0.571 [0.557, 0.585] | 0.416 [0.388, 0.446] | 0.292 [0.263, 0.322] |
+
+The model does not transfer. Nevus sensitivity stays at 0.897, but many lesions of other classes are predicted as nevus, including 1,853 of 3,409 melanomas. This is not a like-for-like comparison with the 0.819 above, which belongs to a different 5-member build tested on HAM10000 with its own class mix.
+
+A simple colour check shows the shift. `scripts/drift.py` compares per-channel colour statistics of an image folder with the HAM10000 training images ([`results/drift_reference.json`](results/drift_reference.json)). On the ISIC 2019 images ([`results/isic2019_drift.json`](results/isic2019_drift.json)) the mean red level is 1.6 reference standard deviations lower and contrast is higher in every channel, so the check flags drift.
+
+```bash
+python scripts/eval_isic2019.py predict   # GPU; images in ../skin-lesion-data/isic2019/images, never committed
+python scripts/eval_isic2019.py metrics
+python scripts/drift.py compare <image folder> --reference results/drift_reference.json
+```
+
+`predict` uses the PyTorch weights of the served members on the GPU and first checks them against the ONNX build on `data/samples` (max probability difference 8.9e-05). ISIC 2019 data is CC BY-NC 4.0, like HAM10000.
 
 ## Evaluation methodology
 
@@ -107,7 +128,7 @@ Validation-only results of the two sweeps ([`kaggle/r1`](kaggle/r1/train.py), [`
 
 ## Limitations
 
-- **Single dataset.** HAM10000 only (one source population, dermoscopy). No external validation; performance on other devices, skin types or clinics is unknown.
+- **Trained on one dataset, does not transfer.** Trained on HAM10000 only. On ISIC 2019 images from other clinics, balanced accuracy falls to 0.409 and melanoma sensitivity to 0.292 (see [External validation](#external-validation-isic-2019)). Performance on other skin types is unknown.
 - **Class imbalance.** 67% of images are nevi. Rare classes have few test lesions (vascular 21, dermatofibroma 17 images), so their estimates are wide.
 - **Melanoma sensitivity is 72%** for the v2.1 ensemble (ViT-B/16: 67%, EfficientNet-B3: 53%): roughly one melanoma in four is still missed.
 - **Not clinically validated.** No prospective study, no clinician comparison, no calibration analysis. Do not use it for diagnosis or triage.

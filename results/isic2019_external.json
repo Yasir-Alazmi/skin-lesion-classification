@@ -1,0 +1,513 @@
+{
+ "meta": {
+  "date": "2026-12-09",
+  "model": "served 4-member ConvNeXt-S ensemble (models/ensemble/ensemble_config.json), PyTorch fp32 twin of the ONNX build",
+  "device": "NVIDIA GeForce RTX 3050",
+  "parity_max_abs_diff_vs_onnx_on_samples": 8.896171954120291e-05,
+  "data": "ISIC 2019 training set (CC BY-NC 4.0) minus every HAM10000 image_id",
+  "n_isic2019": 25331,
+  "n_dropped_ham10000": 10015,
+  "label_counts": {
+   "nv": 6170,
+   "mel": 3409,
+   "bcc": 2809,
+   "bkl": 1525,
+   "akiec": 737,
+   "scc": 431,
+   "df": 124,
+   "vasc": 111
+  },
+  "bootstrap": "1000 resamples by lesion_id (images without one = own lesion), seed 42, 95% percentile CI",
+  "note": "Not comparable 1:1 with the HAM10000 test score (0.819, 5-member ensemble): different model build, sources, devices and class mix. SCC is not a training class. Research only, not a medical device."
+ },
+ "scc_excluded": {
+  "n_images": 14885,
+  "n_lesions": 6339,
+  "accuracy": {
+   "value": 0.5741,
+   "ci_low": 0.5608,
+   "ci_high": 0.587
+  },
+  "balanced_accuracy": {
+   "value": 0.4092,
+   "ci_low": 0.3807,
+   "ci_high": 0.44
+  },
+  "macro_f1": {
+   "value": 0.3945,
+   "ci_low": 0.3704,
+   "ci_high": 0.4177
+  },
+  "macro_auc": {
+   "value": 0.8516,
+   "ci_low": 0.8413,
+   "ci_high": 0.8611
+  },
+  "per_class": {
+   "nv": {
+    "sensitivity": {
+     "value": 0.8966,
+     "ci_low": 0.8861,
+     "ci_high": 0.9073
+    },
+    "specificity": {
+     "value": 0.6045,
+     "ci_low": 0.586,
+     "ci_high": 0.622
+    },
+    "f1": {
+     "value": 0.7303,
+     "ci_low": 0.7159,
+     "ci_high": 0.7433
+    },
+    "auc": {
+     "value": 0.854,
+     "ci_low": 0.8442,
+     "ci_high": 0.8644
+    }
+   },
+   "mel": {
+    "sensitivity": {
+     "value": 0.2925,
+     "ci_low": 0.2622,
+     "ci_high": 0.3254
+    },
+    "specificity": {
+     "value": 0.9549,
+     "ci_low": 0.9493,
+     "ci_high": 0.9604
+    },
+    "f1": {
+     "value": 0.405,
+     "ci_low": 0.3686,
+     "ci_high": 0.4431
+    },
+    "auc": {
+     "value": 0.7664,
+     "ci_low": 0.7498,
+     "ci_high": 0.7851
+    }
+   },
+   "bkl": {
+    "sensitivity": {
+     "value": 0.2905,
+     "ci_low": 0.255,
+     "ci_high": 0.3216
+    },
+    "specificity": {
+     "value": 0.9502,
+     "ci_low": 0.9435,
+     "ci_high": 0.9564
+    },
+    "f1": {
+     "value": 0.3365,
+     "ci_low": 0.2996,
+     "ci_high": 0.3723
+    },
+    "auc": {
+     "value": 0.792,
+     "ci_low": 0.7721,
+     "ci_high": 0.8107
+    }
+   },
+   "bcc": {
+    "sensitivity": {
+     "value": 0.445,
+     "ci_low": 0.4173,
+     "ci_high": 0.4723
+    },
+    "specificity": {
+     "value": 0.9633,
+     "ci_low": 0.9583,
+     "ci_high": 0.9678
+    },
+    "f1": {
+     "value": 0.5553,
+     "ci_low": 0.527,
+     "ci_high": 0.5823
+    },
+    "auc": {
+     "value": 0.9089,
+     "ci_low": 0.8998,
+     "ci_high": 0.9182
+    }
+   },
+   "akiec": {
+    "sensitivity": {
+     "value": 0.3446,
+     "ci_low": 0.2857,
+     "ci_high": 0.3989
+    },
+    "specificity": {
+     "value": 0.9306,
+     "ci_low": 0.9235,
+     "ci_high": 0.9373
+    },
+    "f1": {
+     "value": 0.2575,
+     "ci_low": 0.2121,
+     "ci_high": 0.2964
+    },
+    "auc": {
+     "value": 0.8415,
+     "ci_low": 0.8189,
+     "ci_high": 0.8603
+    }
+   },
+   "vasc": {
+    "sensitivity": {
+     "value": 0.3694,
+     "ci_low": 0.2153,
+     "ci_high": 0.525
+    },
+    "specificity": {
+     "value": 0.9917,
+     "ci_low": 0.9897,
+     "ci_high": 0.9937
+    },
+    "f1": {
+     "value": 0.2993,
+     "ci_low": 0.1754,
+     "ci_high": 0.4132
+    },
+    "auc": {
+     "value": 0.9446,
+     "ci_low": 0.9193,
+     "ci_high": 0.9654
+    }
+   },
+   "df": {
+    "sensitivity": {
+     "value": 0.2258,
+     "ci_low": 0.1286,
+     "ci_high": 0.34
+    },
+    "specificity": {
+     "value": 0.989,
+     "ci_low": 0.9863,
+     "ci_high": 0.9913
+    },
+    "f1": {
+     "value": 0.1778,
+     "ci_low": 0.1019,
+     "ci_high": 0.2534
+    },
+    "auc": {
+     "value": 0.8536,
+     "ci_low": 0.807,
+     "ci_high": 0.9014
+    }
+   }
+  },
+  "confusion_matrix": [
+   [
+    5532,
+    290,
+    108,
+    122,
+    42,
+    47,
+    29
+   ],
+   [
+    1853,
+    997,
+    289,
+    129,
+    108,
+    6,
+    27
+   ],
+   [
+    715,
+    83,
+    443,
+    84,
+    152,
+    31,
+    17
+   ],
+   [
+    569,
+    111,
+    110,
+    1250,
+    676,
+    34,
+    59
+   ],
+   [
+    201,
+    25,
+    154,
+    78,
+    254,
+    1,
+    24
+   ],
+   [
+    45,
+    8,
+    1,
+    8,
+    1,
+    41,
+    7
+   ],
+   [
+    64,
+    1,
+    3,
+    22,
+    3,
+    3,
+    28
+   ]
+  ]
+ },
+ "scc_as_akiec": {
+  "n_images": 15316,
+  "n_lesions": 6461,
+  "accuracy": {
+   "value": 0.5711,
+   "ci_low": 0.5566,
+   "ci_high": 0.5845
+  },
+  "balanced_accuracy": {
+   "value": 0.4157,
+   "ci_low": 0.3878,
+   "ci_high": 0.4455
+  },
+  "macro_f1": {
+   "value": 0.4025,
+   "ci_low": 0.3776,
+   "ci_high": 0.4258
+  },
+  "macro_auc": {
+   "value": 0.8516,
+   "ci_low": 0.8416,
+   "ci_high": 0.8607
+  },
+  "per_class": {
+   "nv": {
+    "sensitivity": {
+     "value": 0.8966,
+     "ci_low": 0.8854,
+     "ci_high": 0.9076
+    },
+    "specificity": {
+     "value": 0.6184,
+     "ci_low": 0.6011,
+     "ci_high": 0.6347
+    },
+    "f1": {
+     "value": 0.7283,
+     "ci_low": 0.7133,
+     "ci_high": 0.7427
+    },
+    "auc": {
+     "value": 0.8589,
+     "ci_low": 0.8496,
+     "ci_high": 0.8684
+    }
+   },
+   "mel": {
+    "sensitivity": {
+     "value": 0.2925,
+     "ci_low": 0.2625,
+     "ci_high": 0.322
+    },
+    "specificity": {
+     "value": 0.9545,
+     "ci_low": 0.9486,
+     "ci_high": 0.9601
+    },
+    "f1": {
+     "value": 0.403,
+     "ci_low": 0.367,
+     "ci_high": 0.4373
+    },
+    "auc": {
+     "value": 0.7682,
+     "ci_low": 0.7512,
+     "ci_high": 0.7839
+    }
+   },
+   "bkl": {
+    "sensitivity": {
+     "value": 0.2905,
+     "ci_low": 0.256,
+     "ci_high": 0.3261
+    },
+    "specificity": {
+     "value": 0.9472,
+     "ci_low": 0.9404,
+     "ci_high": 0.9535
+    },
+    "f1": {
+     "value": 0.3286,
+     "ci_low": 0.2918,
+     "ci_high": 0.3668
+    },
+    "auc": {
+     "value": 0.7871,
+     "ci_low": 0.7667,
+     "ci_high": 0.8075
+    }
+   },
+   "bcc": {
+    "sensitivity": {
+     "value": 0.445,
+     "ci_low": 0.4149,
+     "ci_high": 0.4733
+    },
+    "specificity": {
+     "value": 0.9593,
+     "ci_low": 0.9541,
+     "ci_high": 0.9641
+    },
+    "f1": {
+     "value": 0.5473,
+     "ci_low": 0.5188,
+     "ci_high": 0.5751
+    },
+    "auc": {
+     "value": 0.9035,
+     "ci_low": 0.8936,
+     "ci_high": 0.9132
+    }
+   },
+   "akiec": {
+    "sensitivity": {
+     "value": 0.3904,
+     "ci_low": 0.3411,
+     "ci_high": 0.4402
+    },
+    "specificity": {
+     "value": 0.9306,
+     "ci_low": 0.9236,
+     "ci_high": 0.9372
+    },
+    "f1": {
+     "value": 0.35,
+     "ci_low": 0.3069,
+     "ci_high": 0.3901
+    },
+    "auc": {
+     "value": 0.851,
+     "ci_low": 0.8331,
+     "ci_high": 0.8669
+    }
+   },
+   "vasc": {
+    "sensitivity": {
+     "value": 0.3694,
+     "ci_low": 0.2244,
+     "ci_high": 0.5281
+    },
+    "specificity": {
+     "value": 0.992,
+     "ci_low": 0.9899,
+     "ci_high": 0.994
+    },
+    "f1": {
+     "value": 0.2993,
+     "ci_low": 0.1757,
+     "ci_high": 0.4251
+    },
+    "auc": {
+     "value": 0.9448,
+     "ci_low": 0.9181,
+     "ci_high": 0.9655
+    }
+   },
+   "df": {
+    "sensitivity": {
+     "value": 0.2258,
+     "ci_low": 0.1278,
+     "ci_high": 0.3435
+    },
+    "specificity": {
+     "value": 0.9871,
+     "ci_low": 0.9846,
+     "ci_high": 0.9896
+    },
+    "f1": {
+     "value": 0.1609,
+     "ci_low": 0.0944,
+     "ci_high": 0.2419
+    },
+    "auc": {
+     "value": 0.8475,
+     "ci_low": 0.7998,
+     "ci_high": 0.8983
+    }
+   }
+  },
+  "confusion_matrix": [
+   [
+    5532,
+    290,
+    108,
+    122,
+    42,
+    47,
+    29
+   ],
+   [
+    1853,
+    997,
+    289,
+    129,
+    108,
+    6,
+    27
+   ],
+   [
+    715,
+    83,
+    443,
+    84,
+    152,
+    31,
+    17
+   ],
+   [
+    569,
+    111,
+    110,
+    1250,
+    676,
+    34,
+    59
+   ],
+   [
+    244,
+    49,
+    217,
+    144,
+    456,
+    1,
+    57
+   ],
+   [
+    45,
+    8,
+    1,
+    8,
+    1,
+    41,
+    7
+   ],
+   [
+    64,
+    1,
+    3,
+    22,
+    3,
+    3,
+    28
+   ]
+  ]
+ }
+}
