@@ -3,7 +3,7 @@ Print the training status (status.json), whether the process is alive, and the l
 log lines.  Usage: powershell -ExecutionPolicy Bypass -File scripts\train_status.ps1 [-Lines 15]
 #>
 param(
-    [string]$DataRoot = "D:\claude project\1-core\skin-lesion-data",
+    [string]$DataRoot = (Join-Path $PSScriptRoot "..\..\skin-lesion-data"),
     [int]$Lines = 15
 )
 $logs = Join-Path $DataRoot "logs"

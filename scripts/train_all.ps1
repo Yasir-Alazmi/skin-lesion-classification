@@ -11,7 +11,7 @@ Usage (repo root):  powershell -ExecutionPolicy Bypass -File scripts\train_all.p
 Everything large goes to $DataRoot (outside git): cache, checkpoints, logs, runs.
 #>
 param(
-    [string]$DataRoot = "D:\claude project\1-core\skin-lesion-data",
+    [string]$DataRoot = (Join-Path $PSScriptRoot "..\..\skin-lesion-data"),
     [int]$Epochs = 40,
     [int]$Patience = 7,
     [int]$Workers = 6,
