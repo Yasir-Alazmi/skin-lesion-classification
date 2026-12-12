@@ -1,7 +1,7 @@
 # Skin Lesion Classification (HAM10000)
 
 7-class dermoscopy classifier evaluated on a **lesion-grouped** split (no lesion in both train and test).
-Balanced accuracy **0.819** [95% CI 0.783–0.852] for a 5-model ConvNeXt-S ensemble vs **0.712** for a ViT-B/16 baseline, on 1,503 held-out images.
+Balanced accuracy **0.819** [95% CI 0.783–0.852] for an ensemble of five fine-tuned ConvNeXt-S models vs **0.712** for a fine-tuned ViT-B/16 baseline, on 1,503 held-out images.
 Melanoma sensitivity 0.72: about 1 in 4 is still missed.
 
 ![Ensemble vs baseline](results/ensemble_vs_baseline.png)
@@ -62,7 +62,7 @@ Held-out test set: 1,503 images (1,118 lesions). 95% bootstrap CIs in brackets (
 
 ### v2.1: ConvNeXt-S ensemble
 
-Five ConvNeXt-S models (ImageNet-22k pre-training, 384 and 448 px, two seeds, flip test-time augmentation), averaged in log-probability space, with a per-class bias tuned on the validation set. Compared with the v2.0 ViT-B/16 baseline below:
+Five ConvNeXt-S models, pre-trained on ImageNet-22k and fully fine-tuned on HAM10000 (384 and 448 px, two seeds, flip test-time augmentation), averaged in log-probability space, with a per-class bias tuned on the validation set. Compared with the v2.0 ViT-B/16 baseline below:
 
 | Model | Accuracy | Macro-F1 | Balanced acc. | Melanoma sens. |
 |-------|----------|----------|---------------|----------------|
